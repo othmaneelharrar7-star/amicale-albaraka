@@ -4,8 +4,9 @@ import sys,re,os
 D=os.path.dirname(os.path.abspath(__file__));ROOT=os.path.dirname(D)
 src=open(os.path.join(D,'src.html'),encoding='utf-8').read()
 logo=open(os.path.join(D,'logo.b64')).read().strip()
+cover=open(os.path.join(D,'cover.b64')).read().strip()  # image par défaut du bandeau (rendu d'un projet)
 os.makedirs(os.path.join(D,'out'),exist_ok=True)
-open(os.path.join(D,'out','web.html'),'w',encoding='utf-8').write(src.replace('__LOGO__',logo))
+open(os.path.join(D,'out','web.html'),'w',encoding='utf-8').write(src.replace('__LOGO__',logo).replace('__COVER__',cover))
 s=src
 def rep(a,b,c=1):
     global s
@@ -19,7 +20,7 @@ def cut(a,b,new,include_b=False):
 # ---- HTML
 rep('<body>','<body class="locked">')
 cut('<div class="gate" id="gate" hidden>','<header>','''<div id="boot" class="gate"><p id="boot-msg">Chargement… Une connexion internet est nécessaire.</p></div>
-<div id="login" class="gate" hidden>
+<div id="login" class="gate cover-default login-cover" hidden>
   <form id="login-form" novalidate>
     <img src="data:image/png;base64,__LOGO__" alt="Logo Amicale Albaraka" width="240" height="200">
     <h1>Gestion du bureau</h1>
@@ -255,7 +256,7 @@ function start(){
 ''')
 rep('var XLSX_SRC="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.min.js";','var XLSX_SRC="./xlsx.min.js";')
 rep('var EXCELJS_SRC="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js";','var EXCELJS_SRC="./exceljs.min.js";')
-out=s.replace('__LOGO__',logo)
+out=s.replace('__LOGO__',logo).replace('__COVER__',cover)
 dest=sys.argv[1] if len(sys.argv)>1 else os.path.join(ROOT,'app','src','main','assets','index.html')
 open(dest,'w',encoding='utf-8').write(out)
 print('Android :',dest,len(out),'octets ; web : dev/out/web.html')

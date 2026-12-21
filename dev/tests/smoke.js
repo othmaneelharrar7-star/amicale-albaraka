@@ -391,6 +391,10 @@ async function fill(vals){for(const k in vals){const el=$('#form').elements[k];i
    const t=$('#detail-body').textContent;const w1=/ligne 5 : la formule de la colonne D \(=B4\*C5\) utilise la ligne 4/.test(t),w2=/ne compte pas les lignes 5, 6/.test(t);
    console.log('alertes import:',w1,w2);if(!w1||!w2)errs.push('alertes import');
    click(d.querySelector('[data-a=close-detail]'));await sleep(20);}
+  // v5.3 : bandeau photo du projet avec panneau « verre », photo du projet dans le formulaire, image de la connexion
+  {w.location.hash='#adherents';await sleep(30);const hc=d.querySelector('#view .hero.cover .glass-panel');console.log('bandeau photo:',!!hc,'| image par défaut',!!d.querySelector('#view .cover-bg.cover-default'),'| connexion',$('#login').classList.contains('login-cover'));
+   if(!hc||!$('#login').classList.contains('login-cover'))errs.push('bandeau photo');
+   click(d.querySelector('[data-a=edit-projet]'));await sleep(30);console.log('photo du projet dans le formulaire:',!!$('#fld-file'));if(!$('#fld-file'))errs.push('photo projet');click(d.querySelector('[data-a=close]'));await sleep(20);}
   console.log('errors:',errs);
   if(errs.length){console.error('ÉCHEC : erreurs JavaScript');process.exitCode=1}else console.log('OK : test réussi');
   process.exit(process.exitCode||0);
