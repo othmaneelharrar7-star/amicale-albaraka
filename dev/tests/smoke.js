@@ -363,6 +363,16 @@ async function fill(vals){for(const k in vals){const el=$('#form').elements[k];i
    $('#fld-moveto').value=B;submit('#form');await sleep(120);console.log('déplacé vers B:',w.__store.am_paiements[pay[0]].adherentId===B);
    if(w.__store.am_paiements[pay[0]].adherentId!==B)errs.push('déplacer paiement');
    click(d.querySelector('[data-a=close-detail]'));await sleep(20);}
+  // v5.0 : adhérents dont l'avance est incomplète + relance ; pastille des chèques à traiter
+  {w.location.hash='#adherents';await sleep(30);click([...d.querySelectorAll('#pills button')].find(b=>b.textContent==='Sid El Abed'));await sleep(40);
+   const fb=d.querySelector('#view [data-a=flt][data-id=retard]');console.log('filtre retard:',fb&&fb.textContent);
+   click(fb);await sleep(30);const cards=d.querySelectorAll('#view #list [data-a=detail]').length/2,rel=d.querySelectorAll('#view [data-a=relance]').length;
+   console.log('  cartes',cards,'| boutons relancer',rel,'|',(d.querySelector('#view .notice')||{}).textContent);
+   if(!fb||!rel)errs.push('filtre retard');
+   click(d.querySelector('#view [data-a=flt][data-id=""]'));await sleep(20);
+   const bg=$('#chq-badge');console.log('pastille chèques:',bg.hidden?'cachée':bg.textContent);if(bg.hidden)errs.push('pastille chèques');
+   w.location.hash='#cheques';await sleep(40);console.log('  alerte chèques:',(d.querySelector('#view .notice')||{}).textContent);
+   w.location.hash='#adherents';await sleep(30);}
   console.log('errors:',errs);
   if(errs.length){console.error('ÉCHEC : erreurs JavaScript');process.exitCode=1}else console.log('OK : test réussi');
   process.exit(process.exitCode||0);

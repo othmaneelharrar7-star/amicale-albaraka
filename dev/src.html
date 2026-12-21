@@ -80,8 +80,10 @@ main{padding:2px 16px 120px;display:flex;flex-direction:column;gap:10px}
 .fab[hidden]{display:none}
 body.selmode .fab{display:none}
 .pay-more summary{cursor:pointer;font-weight:700;color:var(--blue-ink);min-height:44px;display:flex;align-items:center}
+.tabbar a{position:relative}.badge{position:absolute;top:4px;right:18%;min-width:20px;height:20px;padding:0 5px;border-radius:99px;background:#D93025;color:#fff;font-size:11px;font-weight:800;display:grid;place-items:center}.badge[hidden]{display:none}
 .hist{padding:8px 0;border-bottom:1px solid var(--line)}.hist:last-child{border-bottom:0}
-#xlview{z-index:30}
+#xlview{z-index:30}#share{z-index:31}
+.sh-prev{max-height:55vh;overflow:auto;border-radius:12px;border:1px solid var(--line);background:#fff}.sh-prev img{display:block;width:100%;height:auto}
 .sheet.xlv{max-width:1100px;width:100%;display:flex;flex-direction:column;max-height:94vh}
 .xlv-wrap{overflow:auto;flex:1;min-height:200px;border-radius:14px;background:#fff;border:1px solid #dde3ee;margin-top:8px;-webkit-overflow-scrolling:touch}
 .xlv-wrap table{border-collapse:collapse;font-size:12px;color:#1a2433}
@@ -383,7 +385,7 @@ header{background:rgba(245,249,255,.62);-webkit-backdrop-filter:blur(22px) satur
 </main>
 <nav class="tabbar" id="nav" aria-label="Sections du projet"><div>
   <a href="#adherents" data-v="adherents"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.3c2.1.8 3.5 2.8 3.5 5.7"/></svg>Adhérents</a>
-  <a href="#cheques" data-v="cheques"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="5.5" width="19" height="13" rx="2.5"/><path d="M2.5 10h19M6.5 14.5h4"/></svg>Chèques</a>
+  <a href="#cheques" data-v="cheques"><span class="badge" id="chq-badge" hidden></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="5.5" width="19" height="13" rx="2.5"/><path d="M2.5 10h19M6.5 14.5h4"/></svg>Chèques</a>
   <a href="#depenses" data-v="depenses"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>Dépenses</a>
   <a href="#travaux" data-v="travaux"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18M6 21V8l6-4 6 4v13M10 21v-5h4v5"/></svg>Travaux</a>
   <a href="#documents" data-v="documents"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6H9l2 2.5h8.5A1.5 1.5 0 0 1 21 10v8a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18z"/></svg>Docs</a>
@@ -429,6 +431,14 @@ header{background:rgba(245,249,255,.62);-webkit-backdrop-filter:blur(22px) satur
     <p class="s" id="xlv-sub" style="margin:4px 0 8px"></p>
     <div class="seg" id="xlv-tabs" role="group" aria-label="Feuilles du fichier"></div>
     <div class="xlv-wrap" id="xlv-body" tabindex="0" aria-label="Contenu de la feuille"></div>
+  </div>
+</div>
+<div class="overlay over" id="share" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sh-title">
+    <div class="chat-head"><h2 id="sh-title">Reçu</h2><span class="hbtns"><button type="button" class="btn ghost round" data-a="sh-close" aria-label="Fermer">×</button></span></div>
+    <p class="s" id="sh-sub" style="margin:4px 0 10px"></p>
+    <div class="sh-prev" id="sh-prev"></div>
+    <div class="actions" style="flex-wrap:wrap"><button type="button" class="btn" data-a="sh-send">Envoyer le PDF (WhatsApp…)</button><button type="button" class="btn ghost" data-a="sh-wa">Message WhatsApp</button><button type="button" class="btn ghost" data-a="sh-dl">Télécharger</button></div>
   </div>
 </div>
 <div class="overlay over" id="overlay" hidden>
@@ -533,7 +543,7 @@ var SCH={
 var FILE_TYPES={"application/pdf":1,"image/png":1,"image/jpeg":1,"image/gif":1,"image/webp":1};
 var state={},loaded={};
 COLS.forEach(function(c){state[c]=[];loaded[c]=false});
-var ui={view:"adherents",projet:"",section:"",chq:"recu",scope:"projet",q:"",dcat:"",sel:null,dep:"resume",fposte:"",fst:""};
+var ui={view:"adherents",projet:"",section:"",chq:"recu",scope:"projet",q:"",dcat:"",sel:null,dep:"resume",fposte:"",fst:"",flt:""};
 var db=null,assets=null,downloads=null,local=false,sheet=null,detailId=null;
 var XLSX_SRC="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.min.js";
 var EXCELJS_SRC="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js";
@@ -741,8 +751,10 @@ function histHTML(){
 function remember(){try{localStorage.setItem("amicale-albaraka-ui",JSON.stringify({projet:ui.projet,section:ui.section}))}catch(e){}}
 
 /* ---------- chrome ---------- */
+function chqAlerts(list){var t=today();return (list||state.cheques).filter(function(c){var st=c.statut||"attente";return st==="impaye"||(st==="attente"&&c.date&&c.date<=t)})}
 function renderChrome(){
   var p=P(),list=projets(),h="";
+  var nb=chqAlerts().length,bg=$("#chq-badge");if(bg){bg.hidden=!nb;bg.textContent=nb>99?"99+":String(nb);bg.setAttribute("aria-label",nb+" chèque(s) à traiter")}
   list.forEach(function(x){h+='<button type="button" class="pill-btn" data-a="projet" data-id="'+esc(x.id)+'" aria-pressed="'+(p&&x.id===p.id)+'">'+esc(x.nom)+'</button>'});
   h+='<button type="button" class="pill-btn add" data-a="new" data-col="projets">+ Projet</button>';
   $("#pills").innerHTML=h;
@@ -758,7 +770,7 @@ function renderChrome(){
   $("#seg").innerHTML=g;
 }
 function setView(v){
-  ui.view=VIEWS[v]?v:"adherents";ui.q="";ui.sel=null;
+  ui.view=VIEWS[v]?v:"adherents";ui.q="";ui.sel=null;ui.flt="";
   var vw=$("#view");vw.classList.remove("anim");void vw.offsetWidth;vw.classList.add("anim");clearTimeout(setView.t);setView.t=setTimeout(function(){vw.classList.remove("anim")},500);
   document.querySelectorAll("#nav a").forEach(function(a){if(a.dataset.v===ui.view)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});
   renderAll();
@@ -790,12 +802,19 @@ function adhHTML(){
   h+='<div class="head"><h2>Adhérents ('+sold.length+')'+(free?' · '+free+' lot'+(free>1?'s':'')+' disponible'+(free>1?'s':''):'')+'</h2><span class="hbtns"><button type="button" class="btn xl" data-a="xl" data-id="adherents" aria-label="Télécharger la liste des adhérents en Excel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>Excel</button><button type="button" class="btn ghost" data-a="import">Importer Excel</button>'+(all.length?selBtn():'')+'<button type="button" class="btn" data-a="new" data-col="adherents">+ Adhérent</button></span></div>';
   if(!all.length)return h+emptyBox("Aucun adhérent dans ce projet. Ajoutez-les un par un, ou importez votre liste Excel.","adherents","+ Ajouter un adhérent",'<button type="button" class="btn ghost" style="margin-left:8px" data-a="import">Importer Excel</button>');
   if(all.length>5)h+='<input type="search" class="search" id="f-q" placeholder="Rechercher un adhérent ou un lot" aria-label="Rechercher un adhérent" value="'+esc(ui.q)+'">';
+  var late=all.filter(function(x){return lateOf(x)>0});
+  if(late.length||ui.flt)h+='<div class="seg" role="group" aria-label="Filtre"><button type="button" data-a="flt" data-id="" aria-pressed="'+(!ui.flt)+'">Tous</button><button type="button" data-a="flt" data-id="retard" aria-pressed="'+(ui.flt==="retard")+'">Avance incomplète ('+late.length+')</button></div>';
+  if(ui.flt==="retard"&&late.length)h+='<div class="notice" style="background:var(--blue-soft);color:var(--blue-ink)">'+late.length+' adhérent'+(late.length>1?"s n'ont":" n'a")+' pas encore complété l\'avance · il manque <b class="num">'+dh(late.reduce(function(t,x){return t+lateOf(x)},0))+'</b> au total. Le bouton « Relancer » prépare un message WhatsApp.</div>';
   h+='<div class="stack" id="list">'+adhRows(all,q)+'</div>';
   return h;
 }
 function tranche(k){return k?"Tranche "+k+" payée":"Aucun paiement"}
+/* avance non complétée : montant qui manque (0 si complète ou lot libre) */
+function lateOf(a){if(isFree(a)||!(n(a.prix)>0))return 0;var t=n(a.avance)||Math.round(n(a.prix)*0.4);return Math.max(0,Math.round(t-paidOf(a)))}
+function relanceText(a){var pr=projOf(a)||{},t=n(a.avance)||Math.round(n(a.prix)*0.4),pd=paidOf(a);
+  return "Salam "+(a.nom||"")+",\nAmicale Al Baraka — "+(pr.nom||"")+(a.lot?" · lot "+a.lot:"")+".\nAvance demandée : "+dh(t)+" · déjà payé : "+dh(pd)+".\nIl reste "+dh(Math.max(0,t-pd))+" pour compléter l'avance. Merci de régulariser dès que possible."}
 function adhRows(all,q){
-  var a=all.filter(function(x){return !q||[x.nom,x.lot,x.immeuble,x.etage,isFree(x)?"disponible":""].join(" ").toLowerCase().indexOf(q)>=0}).sort(lotSort),h="";
+  var a=all.filter(function(x){return (ui.flt!=="retard"||lateOf(x)>0)&&(!q||[x.nom,x.lot,x.immeuble,x.etage,isFree(x)?"disponible":""].join(" ").toLowerCase().indexOf(q)>=0)}).sort(lotSort),h="";
   if(!a.length)return '<div class="empty">Aucun adhérent ne correspond à cette recherche.</div>';
   var grouped=a.some(function(x){return String(x.etage||"").trim()&&showEtage(projOf(x),x.section)}),cur=null,cnt={};
   if(grouped)a.forEach(function(x){var g=(showEtage(projOf(x),x.section)&&String(x.etage||"").trim())||(showEtage(projOf(x),x.section)?"Sans étage":(x.section||"Autres"));cnt[g]=(cnt[g]||0)+1});
@@ -807,7 +826,7 @@ function adhRows(all,q){
     }
     var k=trancheOf(x);
     var paid=paidOf(x),prix=n(x.prix),pc=pctOf(paid,prix),rest=Math.max(0,prix-paid),done=prix>0&&rest===0;
-    h+='<div class="card" data-sid="'+esc(x.id)+'"><button type="button" class="row rowbtn" data-a="detail" data-id="'+esc(x.id)+'"><span class="av" aria-hidden="true">'+ini(x.nom)+'</span><span class="mid"><span class="t">'+esc(x.nom)+(x.lot?' <span>· '+esc(isBung(projOf(x))?"Bungalow "+x.lot:x.lot)+(x.immeuble&&showEtage(projOf(x),x.section)&&String(x.lot).indexOf(x.immeuble)!==0?' (Imm. '+esc(x.immeuble)+')':'')+'</span>':'')+'</span><span class="two num"><span class="s">Prix '+num(prix)+'</span><span class="s" style="font-weight:700;color:var(--blue-ink)">'+(done?"Soldé":tranche(k))+'</span></span><span class="bar"><i style="width:'+pc+'%"></i></span><span class="two num"><span class="p">Payé '+num(paid)+'</span><span class="r">Reste '+num(rest)+'</span></span>'+(prix>0?palNext(x,paid,prix):'')+'</span>'+pill(pc+" %",done?"ok":"info")+'</button><div class="line" style="margin-top:10px;gap:8px"><button type="button" class="btn ghost" style="flex:1" data-a="detail" data-id="'+esc(x.id)+'">Voir la fiche</button><button type="button" class="btn" style="flex:1" data-a="pay" data-id="'+esc(x.id)+'">+ Paiement</button></div></div>';
+    h+='<div class="card" data-sid="'+esc(x.id)+'"><button type="button" class="row rowbtn" data-a="detail" data-id="'+esc(x.id)+'"><span class="av" aria-hidden="true">'+ini(x.nom)+'</span><span class="mid"><span class="t">'+esc(x.nom)+(x.lot?' <span>· '+esc(isBung(projOf(x))?"Bungalow "+x.lot:x.lot)+(x.immeuble&&showEtage(projOf(x),x.section)&&String(x.lot).indexOf(x.immeuble)!==0?' (Imm. '+esc(x.immeuble)+')':'')+'</span>':'')+'</span><span class="two num"><span class="s">Prix '+num(prix)+'</span><span class="s" style="font-weight:700;color:var(--blue-ink)">'+(done?"Soldé":tranche(k))+'</span></span><span class="bar"><i style="width:'+pc+'%"></i></span><span class="two num"><span class="p">Payé '+num(paid)+'</span><span class="r">Reste '+num(rest)+'</span></span>'+(prix>0?palNext(x,paid,prix):'')+'</span>'+pill(pc+" %",done?"ok":"info")+'</button><div class="line" style="margin-top:10px;gap:8px"><button type="button" class="btn ghost" style="flex:1" data-a="detail" data-id="'+esc(x.id)+'">Voir la fiche</button><button type="button" class="btn" style="flex:1" data-a="pay" data-id="'+esc(x.id)+'">+ Paiement</button></div>'+(ui.flt==="retard"?'<div class="line" style="margin-top:8px"><button type="button" class="btn ghost" style="flex:1" data-a="relance" data-id="'+esc(x.id)+'">Relancer (WhatsApp)'+(waPhone(x.tel)?'':' · sans téléphone')+'</button></div>':'')+'</div>';
   });
   return h;
 }
@@ -878,7 +897,7 @@ function renderDetail(){
   h+='<div class="head" style="margin-bottom:10px"><h2>Paiements</h2><span class="hbtns"><button type="button" class="btn xl" data-a="xl" data-id="adherent" aria-label="Télécharger la fiche de cet adhérent en Excel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>Excel</button><button type="button" class="btn" data-a="new" data-col="paiements">+ Paiement</button></span></div><div class="stack">';
   if(!pays.length&&!n(a.dejaPaye)&&!a.fileId)h+='<div class="empty" style="box-shadow:none;background:var(--bg)">Aucun paiement enregistré.</div>';
   pays.forEach(function(p){
-    h+='<div class="card row noav" style="box-shadow:none;background:var(--bg);cursor:default"><span class="mid"><span class="t num">Tranche '+tm[p.id]+' · '+dh(p.montant)+'</span><span class="s">'+esc([fdate(p.date),p.mode,p.reference?"N° "+p.reference:"",p.banque,p.note].filter(Boolean).join(" · "))+' '+fileLink(p,"Voir la photo du chèque")+'</span></span><button type="button" class="btn ghost" data-a="edit" data-col="paiements" data-id="'+esc(p.id)+'" aria-label="Modifier la tranche '+tm[p.id]+'">Modifier</button></div>';
+    h+='<div class="card row noav" style="box-shadow:none;background:var(--bg);cursor:default"><span class="mid"><span class="t num">Tranche '+tm[p.id]+' · '+dh(p.montant)+'</span><span class="s">'+esc([fdate(p.date),p.mode,p.reference?"N° "+p.reference:"",p.banque,p.note].filter(Boolean).join(" · "))+' '+fileLink(p,"Voir la photo du chèque")+'</span></span><span class="hbtns" style="flex-direction:column"><button type="button" class="btn ghost" data-a="recu" data-id="'+esc(p.id)+'" aria-label="Reçu de la tranche '+tm[p.id]+'">Reçu</button><button type="button" class="btn ghost" data-a="edit" data-col="paiements" data-id="'+esc(p.id)+'" aria-label="Modifier la tranche '+tm[p.id]+'">Modifier</button></span></div>';
   });
   var parts=partsValid(a);
   if(parts)parts.forEach(function(v,k){
@@ -895,7 +914,9 @@ function closeDetail(){detailId=null;impState=null;$("#detail").hidden=true}
 function chqHTML(){
   var all=state.cheques.filter(inScope).filter(function(c){return (c.sens||"recu")===ui.chq}).sort(byDateDesc);
   var wait=all.filter(function(c){return (c.statut||"attente")==="attente"}),bad=all.filter(function(c){return c.statut==="impaye"});
+  var due=wait.filter(function(c){return c.date&&c.date<=today()});
   var h='<div class="seg" role="group" aria-label="Type de chèques"><button type="button" data-a="chq" data-id="recu" aria-pressed="'+(ui.chq==="recu")+'">Reçus (adhérents)</button><button type="button" data-a="chq" data-id="emis" aria-pressed="'+(ui.chq==="emis")+'">Émis (fournisseurs)</button></div>';
+  if(due.length||bad.length)h+='<div class="notice">'+[due.length?due.length+' chèque'+(due.length>1?"s":"")+(ui.chq==="recu"?" à remettre à la banque (échéance arrivée)":" arrivé"+(due.length>1?"s":"")+" à échéance")+' : '+short(sum(due)):"",bad.length?bad.length+' impayé'+(bad.length>1?"s":"")+' : '+short(sum(bad)):""].filter(Boolean).join(" · ")+'. Ouvrez chaque chèque pour changer son statut.</div>';
   h+='<div class="tiles num"><div class="tile"><span class="lbl">'+(ui.chq==="recu"?"À remettre à la banque":"Pas encore débités")+'</span><b>'+short(sum(wait))+'</b><small>'+wait.length+' chèque'+(wait.length>1?"s":"")+'</small></div><div class="tile'+(bad.length?" red":"")+'"><span class="lbl">Impayés</span><b>'+short(sum(bad))+'</b><small>'+bad.length+' chèque'+(bad.length>1?"s":"")+'</small></div></div>';
   h+='<div class="head"><h2>'+(ui.chq==="recu"?"Chèques reçus":"Chèques émis")+' ('+all.length+')</h2><span class="hbtns"><button type="button" class="btn xl" data-a="xl" data-id="cheques" aria-label="Télécharger les chèques en Excel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>Excel</button>'+(all.length?selBtn():'')+'<button type="button" class="btn" data-a="new" data-col="cheques">+ Chèque</button></span></div>';
   if(!all.length)return h+emptyBox("Aucun chèque enregistré ici.","cheques","+ Ajouter un chèque");
@@ -1308,6 +1329,83 @@ async function buildXlsx(sheets,wbIn){
 }
 function u8ToB64(u8){var t="",C=0x8000;for(var i=0;i<u8.length;i+=C)t+=String.fromCharCode.apply(null,u8.subarray(i,i+C));return btoa(t)}
 var XLSX_MIME="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+/* ---------- PDF (pages dessinées sur un canvas, enregistrées en JPEG) ---------- */
+function b64ToU8(b){var t=atob(b),u=new Uint8Array(t.length);for(var i=0;i<t.length;i++)u[i]=t.charCodeAt(i);return u}
+function pdfFromJpegs(pages){
+  var enc=new TextEncoder(),parts=[],off=0,xref=[],push=function(x){var u=typeof x==="string"?enc.encode(x):x;parts.push(u);off+=u.length};
+  var n0=3,ids=pages.map(function(_,i){return {page:n0+i*3,img:n0+i*3+1,cnt:n0+i*3+2}});
+  push("%PDF-1.4\n%\xE2\xE3\xCF\xD3\n");
+  var obj=function(id,body){xref[id]=off;push(id+" 0 obj\n");push(body);push("\nendobj\n")};
+  obj(1,"<< /Type /Catalog /Pages 2 0 R >>");
+  obj(2,"<< /Type /Pages /Kids ["+ids.map(function(x){return x.page+" 0 R"}).join(" ")+"] /Count "+pages.length+" >>");
+  pages.forEach(function(pg,i){var W=595.28,H=841.89,id=ids[i],cs="q "+W+" 0 0 "+H+" 0 0 cm /Im0 Do Q";
+    obj(id.page,"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 "+W+" "+H+"] /Resources << /XObject << /Im0 "+id.img+" 0 R >> >> /Contents "+id.cnt+" 0 R >>");
+    xref[id.img]=off;push(id.img+" 0 obj\n<< /Type /XObject /Subtype /Image /Width "+pg.w+" /Height "+pg.h+" /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length "+pg.jpeg.length+" >>\nstream\n");push(pg.jpeg);push("\nendstream\nendobj\n");
+    obj(id.cnt,"<< /Length "+cs.length+" >>\nstream\n"+cs+"\nendstream");
+  });
+  var n=n0+pages.length*3,xo=off;push("xref\n0 "+n+"\n0000000000 65535 f \n");
+  for(var k=1;k<n;k++)push(String(xref[k]).padStart(10,"0")+" 00000 n \n");
+  push("trailer\n<< /Size "+n+" /Root 1 0 R >>\nstartxref\n"+xo+"\n%%EOF");
+  var out=new Uint8Array(off),p=0;parts.forEach(function(u){out.set(u,p);p+=u.length});return out;
+}
+function pageCanvas(){var c=document.createElement("canvas");c.width=1240;c.height=1754;var g=c.getContext&&c.getContext("2d");if(!g)throw new Error("Le dessin du document n'est pas disponible sur cet appareil.");g.fillStyle="#fff";g.fillRect(0,0,c.width,c.height);return {c:c,g:g}}
+function canvasPage(c){return {jpeg:b64ToU8(c.toDataURL("image/jpeg",0.9).split(",")[1]),w:c.width,h:c.height}}
+/* montant en lettres (français) */
+function enLettres(x){
+  var U=["zéro","un","deux","trois","quatre","cinq","six","sept","huit","neuf","dix","onze","douze","treize","quatorze","quinze","seize","dix-sept","dix-huit","dix-neuf"],D=["","","vingt","trente","quarante","cinquante","soixante","soixante","quatre-vingt","quatre-vingt"];
+  var c99=function(n){if(n<20)return U[n];var d=Math.floor(n/10),u=n%10,b=D[d];if(d===7||d===9)return b+(d===7&&u===1?" et ":"-")+U[10+u];if(u===0)return d===8?"quatre-vingts":b;return b+(u===1&&d!==8?" et un":"-"+U[u])};
+  var c999=function(n,fin){var c=Math.floor(n/100),r=n%100,t="";if(c)t=(c>1?U[c]+" cent":"cent")+(r?"":(c>1&&fin?"s":""));if(r)t+=(t?" ":"")+c99(r);return t};
+  var e=Math.floor(Math.abs(x)),cent=Math.round((Math.abs(x)-e)*100),parts=[],mi=Math.floor(e/1e6),mil=Math.floor(e%1e6/1000),r=e%1000;
+  if(mi)parts.push(c999(mi,true)+" million"+(mi>1?"s":""));if(mil)parts.push(mil===1?"mille":c999(mil,false)+" mille");if(r||!parts.length)parts.push(c999(r,true));
+  var t=parts.join(" ")+" dirham"+(e>1?"s":"");if(cent)t+=" et "+c99(cent)+" centime"+(cent>1?"s":"");return t.charAt(0).toUpperCase()+t.slice(1);
+}
+function wrapText(g,t,x,y,maxW,lh){var w=String(t).split(" "),line="";for(var i=0;i<w.length;i++){var tt=line?line+" "+w[i]:w[i];if(g.measureText(tt).width>maxW&&line){g.fillText(line,x,y);y+=lh;line=w[i]}else line=tt}if(line)g.fillText(line,x,y);return y+lh}
+function docHeader(g,title,sub){
+  var lg=document.querySelector("img.logo");try{if(lg&&lg.complete)g.drawImage(lg,80,70,180,150)}catch(e){}
+  g.fillStyle="#0B2A5E";g.font="bold 44px sans-serif";g.fillText("Amicale Al Baraka",290,130);
+  g.fillStyle="#51607A";g.font="26px sans-serif";g.fillText(sub||"",290,175);
+  g.fillStyle="#3B73C5";g.fillRect(80,250,1080,6);
+  g.fillStyle="#0B2A5E";g.font="bold 50px sans-serif";g.fillText(title,80,340);
+}
+function receiptData(pid){
+  var p=state.paiements.find(function(x){return x.id===pid});if(!p)return null;
+  var a=state.adherents.find(function(x){return x.id===p.adherentId})||{},pr=projOf(a)||{},paid=paidOf(a),prix=n(a.prix),tm=trancheMap(a).of;
+  var nx=prix>0?palList(a,paid,prix).find(function(y){return y.manque>0}):null;
+  return {p:p,a:a,pr:pr,paid:paid,prix:prix,rest:Math.max(0,prix-paid),tr:tm[p.id]||"",next:nx,no:"R-"+String(p.date||today()).slice(0,4)+"-"+String(p.id).slice(-6).toUpperCase()};
+}
+function receiptPdf(r){
+  var P=pageCanvas(),g=P.g,y,lot=(isBung(r.pr)&&r.a.lot?"Bungalow ":"")+(r.a.lot||"");
+  docHeader(g,"REÇU DE PAIEMENT","Reçu N° "+r.no);
+  g.font="28px sans-serif";g.fillStyle="#51607A";g.fillText("Date du paiement : "+fdate(r.p.date||today()),80,400);
+  y=480;var row=function(k,v){g.fillStyle="#51607A";g.font="28px sans-serif";g.fillText(k,80,y);g.fillStyle="#0A1F44";g.font="bold 30px sans-serif";y=wrapText(g,v||"—",420,y,740,40)+8};
+  row("Adhérent",r.a.nom);row("Projet",[r.pr.nom,r.a.section].filter(Boolean).join(" · "));row("Lot",lot+(r.a.immeuble&&showEtage(r.pr,r.a.section)?" · Imm. "+r.a.immeuble:"")+(showEtage(r.pr,r.a.section)&&r.a.etage?" · "+r.a.etage:""));
+  y+=20;g.fillStyle="#E3ECFA";g.fillRect(80,y,1080,230);g.fillStyle="#1B3F7A";g.font="28px sans-serif";g.fillText("Montant reçu",120,y+60);
+  g.fillStyle="#0B2A5E";g.font="bold 72px sans-serif";g.fillText(dh(r.p.montant),120,y+145);g.font="italic 26px sans-serif";g.fillStyle="#1B3F7A";wrapText(g,enLettres(n(r.p.montant)),120,y+195,1000,32);y+=290;
+  row("Mode de paiement",r.p.mode);if(r.p.reference)row("N° chèque / référence",r.p.reference);if(r.p.banque)row("Banque",r.p.banque);if(r.tr)row("Tranche",String(r.tr));
+  y+=20;g.fillStyle="#3B73C5";g.fillRect(80,y,1080,3);y+=60;g.fillStyle="#0B2A5E";g.font="bold 34px sans-serif";g.fillText("Situation après ce paiement",80,y);y+=60;
+  row("Prix total",dh(r.prix));row("Total payé",dh(r.paid)+" ("+pctOf(r.paid,r.prix)+" %)");row("Reste à payer",dh(r.rest));
+  if(r.next)row("Prochaine étape",(r.next.av?"Avance ":"Tranche ")+fmtPct(r.next.p*100)+" % : reste "+dh(r.next.manque));
+  g.fillStyle="#51607A";g.font="26px sans-serif";g.fillText("Fait le "+fdate(today()),80,1560);g.fillText("Le Trésorier",860,1560);g.strokeStyle="#B9C4D6";g.strokeRect(820,1580,340,110);
+  g.font="20px sans-serif";g.fillText("Document établi avec l'application de l'Amicale Al Baraka.",80,1700);
+  return {u8:pdfFromJpegs([canvasPage(P.c)]),img:P.c.toDataURL("image/jpeg",0.7)};
+}
+function waPhone(t){var d=String(t||"").replace(/[^\d+]/g,"");if(/^0[5-7]\d{8}$/.test(d))return "212"+d.slice(1);if(/^\+?212\d{9}$/.test(d))return d.replace("+","");return ""}
+function receiptText(r){return ["Amicale Al Baraka — Reçu de paiement "+r.no,"Adhérent : "+(r.a.nom||"")+" · "+(r.pr.nom||"")+" "+(r.a.lot||""),"Montant reçu : "+dh(r.p.montant)+" le "+fdate(r.p.date||today())+(r.p.reference?" ("+(r.p.mode||"")+" N° "+r.p.reference+")":""),"Total payé : "+dh(r.paid)+" · Reste : "+dh(r.rest)].concat(r.next&&r.next.p<1?["Prochaine étape : "+(r.next.av?"avance ":"tranche ")+fmtPct(r.next.p*100)+" %, reste "+dh(r.next.manque)]:[]).join("\n")}
+var shareSt=null;
+function shareOpen(o){shareSt=o;$("#sh-title").textContent=o.title;$("#sh-sub").textContent=o.sub||"";$("#sh-prev").innerHTML=o.img?'<img alt="Aperçu" src="'+o.img+'">':"";$("[data-a=sh-wa]").hidden=!o.text;$("#share").hidden=false}
+function shareClose(){$("#share").hidden=true;shareSt=null}
+async function shareSend(){
+  var o=shareSt;if(!o)return;
+  if(window.AndroidBridge&&window.AndroidBridge.shareFile){window.AndroidBridge.shareFile(o.name,"application/pdf",u8ToB64(o.u8),o.text||"");return}
+  try{var f=new File([o.u8],o.name,{type:"application/pdf"});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],text:o.text||""});return}}catch(e){if(e&&e.name==="AbortError")return}
+  deliverFile(o.name,o.u8,"application/pdf");
+}
+function shareWa(){var o=shareSt;if(!o||!o.text)return;var u="https://wa.me/"+(o.phone||"")+"?text="+encodeURIComponent(o.text);if(window.AndroidBridge)location.href=u;else window.open(u,"_blank","noopener")}
+function openReceipt(pid){
+  var r=receiptData(pid);if(!r)return;
+  try{var out=receiptPdf(r)}catch(e){notice(String(e&&e.message||e));return}
+  shareOpen({title:"Reçu "+r.no,sub:(r.a.nom||"")+" · "+dh(r.p.montant)+(waPhone(r.a.tel)?"":" · Pas de téléphone dans la fiche : WhatsApp demandera le contact."),img:out.img,u8:out.u8,name:"Recu "+cleanName((r.a.nom||"")+" "+(r.a.lot||""))+" "+fdate(r.p.date||today()).replace(/\//g,"-")+".pdf",text:receiptText(r),phone:waPhone(r.a.tel)});
+}
 /* Aperçu du fichier Excel dans l'application ; « Télécharger » enregistre le même fichier. */
 var xlv=null;
 async function xlPreview(name,u8){
@@ -2706,6 +2804,13 @@ document.addEventListener("click",function(e){
   else if(a==="close")closeSheet();
   else if(a==="delete")deleteCurrent();
   else if(a==="ocr")chqOcr(el);
+  else if(a==="flt"){ui.flt=id;ui.sel=null;renderAll()}
+  else if(a==="relance"){var ra=state.adherents.find(function(x){return x.id===id});if(ra){var u="https://wa.me/"+waPhone(ra.tel)+"?text="+encodeURIComponent(relanceText(ra));if(window.AndroidBridge)location.href=u;else window.open(u,"_blank","noopener");auditWrite("Relance","adherents",(ra.nom||"")+" · "+(ra.lot||""),"Avance : reste "+dh(lateOf(ra)),ra.projet)}}
+  else if(a==="recu")openReceipt(id);
+  else if(a==="sh-close")shareClose();
+  else if(a==="sh-send")shareSend();
+  else if(a==="sh-wa")shareWa();
+  else if(a==="sh-dl"){if(shareSt)deliverFile(shareSt.name,shareSt.u8,"application/pdf")}
   else if(a==="sel-start")selStart();
   else if(a==="sel-cancel")selStop();
   else if(a==="sel-all")selAll();
@@ -2722,6 +2827,7 @@ document.addEventListener("click",function(e){
 /* Bouton « retour » du téléphone (appelé par l'application Android) : ferme d'abord ce qui est ouvert, du plus haut au plus bas.
    Renvoie true si quelque chose a été fermé ; sinon l'application revient à l'onglet précédent, et ne se ferme pas. */
 window.appBack=function(){
+  if(!$("#share").hidden){shareClose();return true}
   if(!$("#xlview").hidden){xlvClose();return true}
   if(sheet){closeSheet();return true}
   if(!$("#detail").hidden){closeDetail();return true}

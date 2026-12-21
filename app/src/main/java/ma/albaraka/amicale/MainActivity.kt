@@ -149,6 +149,34 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
+        /** Partage un fichier créé par la page (reçu PDF, rapport…) : WhatsApp, Gmail… au choix. */
+        @JavascriptInterface
+        fun shareFile(name: String, mime: String, base64: String, text: String) {
+            try {
+                val dir = File(cacheDir, "fichiers")
+                dir.mkdirs()
+                val safe = name.replace(Regex("[^A-Za-z0-9._-]"), "_").takeLast(80).ifEmpty { "fichier.pdf" }
+                val file = File(dir, safe)
+                file.writeBytes(Base64.decode(base64, Base64.DEFAULT))
+                val uri = FileProvider.getUriForFile(this@MainActivity, "$packageName.fichiers", file)
+                val send = Intent(Intent.ACTION_SEND).apply {
+                    type = mime
+                    putExtra(Intent.EXTRA_STREAM, uri)
+                    if (text.isNotEmpty()) putExtra(Intent.EXTRA_TEXT, text)
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                }
+                runOnUiThread {
+                    try {
+                        startActivity(Intent.createChooser(send, "Envoyer"))
+                    } catch (e: Exception) {
+                        toast("Aucune application pour envoyer ce fichier.")
+                    }
+                }
+            } catch (e: Exception) {
+                runOnUiThread { toast("Impossible de partager le fichier.") }
+            }
+        }
+
         @JavascriptInterface
         fun openFile(name: String, mime: String, base64: String) {
             try {
