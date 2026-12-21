@@ -115,7 +115,13 @@ class MainActivity : AppCompatActivity() {
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
-                if (web.canGoBack()) web.goBack() else finish()
+                // 1. la page ferme ce qui est ouvert (fiche, formulaire, aperçu Excel…) ;
+                // 2. sinon on revient à l'onglet précédent ;
+                // 3. sinon l'application passe en arrière-plan sans se fermer.
+                web.evaluateJavascript("(function(){try{return !!(window.appBack&&window.appBack())}catch(e){return false}})()") { r ->
+                    if (r == "true") return@evaluateJavascript
+                    if (web.canGoBack()) web.goBack() else moveTaskToBack(true)
+                }
             }
         })
 

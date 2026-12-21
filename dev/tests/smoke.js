@@ -327,6 +327,12 @@ async function fill(vals){for(const k in vals){const el=$('#form').elements[k];i
    const t60=[...d.querySelectorAll('#detail .palier')][1].textContent;console.log('tranche 60 fixée:',t60,'| src gardé',!!w.__store.am_adherents[id].src);
    if(!/1 234 567 DH/.test(t60)||w.__store.am_adherents[id].montantT60!==1234567)errs.push('montant tranche 60');
    click(d.querySelector('[data-a=close-detail]'));await sleep(20);}
+  // v4.1 : bouton retour du téléphone : ferme le formulaire, puis la fiche, puis ne fait plus rien (l'app revient à l'onglet précédent)
+  {const id=Object.keys(w.__store.am_adherents).find(k=>!d.querySelector('#view [data-a=detail][data-id="'+k+'"]')?false:true);
+   click(d.querySelector('#view [data-a=detail][data-id="'+id+'"]'));await sleep(30);click(d.querySelector('#detail [data-a=new][data-col=paiements]'));await sleep(20);
+   const r1=w.appBack(),f1=$('#overlay').hidden,dt1=!$('#detail').hidden,r2=w.appBack(),dt2=$('#detail').hidden,r3=w.appBack();
+   console.log('retour: formulaire fermé',r1&&f1,'| fiche encore ouverte',dt1,'| fiche fermée',r2&&dt2,'| rien à fermer',r3===false);
+   if(!(r1&&f1&&dt1&&r2&&dt2&&r3===false))errs.push('bouton retour');}
   console.log('errors:',errs);
   if(errs.length){console.error('ÉCHEC : erreurs JavaScript');process.exitCode=1}else console.log('OK : test réussi');
   process.exit(process.exitCode||0);
