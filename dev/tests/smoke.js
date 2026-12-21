@@ -373,6 +373,24 @@ async function fill(vals){for(const k in vals){const el=$('#form').elements[k];i
    const bg=$('#chq-badge');console.log('pastille chèques:',bg.hidden?'cachée':bg.textContent);if(bg.hidden)errs.push('pastille chèques');
    w.location.hash='#cheques';await sleep(40);console.log('  alerte chèques:',(d.querySelector('#view .notice')||{}).textContent);
    w.location.hash='#adherents';await sleep(30);}
+  // v5.0 : caisse et banque par mois, rapport du mois
+  {w.location.hash='#depenses';await sleep(40);click(d.querySelector('#view [data-a=dep][data-id=caisse]'));await sleep(30);
+   const t=$('#view').textContent.replace(/\s+/g,' ');console.log('caisse:',t.slice(0,160));
+   if(!/Encaissé \(adhérents\)/.test(t)||!/Par mois/.test(t)||!d.querySelector('#view table.mois tbody tr')||!d.querySelector('#f-rmois'))errs.push('caisse');
+   click(d.querySelector('[data-a=dep][data-id=resume]'));w.location.hash='#adherents';await sleep(30);}
+  // v5.0 : alertes à l'import (formule qui lit une autre ligne, total qui oublie des lignes)
+  {const X=require('xlsx-js-style');const ws={'!ref':'A1:F7'};const put=(a,v,f)=>{ws[a]=f?{t:'n',v,f}:(typeof v==='number'?{t:'n',v}:{t:'s',v})};
+   ['N lot','surface','Prix','Total','Adhérent','Montant payé'].forEach((h,i)=>put(X.utils.encode_cell({r:0,c:i}),h));
+   for(let R=2;R<=6;R++){put('A'+R,40+R);put('B'+R,100);put('C'+R,10000);put('D'+R,1000000,(R===5?'B4':'B'+R)+'*C'+R);put('E'+R,'ALERTE '+R);put('F'+R,100000)}
+   put('A7','Total');put('F7',300000,'SUM(F2:F4)');
+   const wb5=X.utils.book_new();X.utils.book_append_sheet(wb5,ws,'Liste');const b5=X.write(wb5,{type:'buffer',bookType:'xlsx'});
+   w.location.hash='#adherents';await sleep(30);click([...d.querySelectorAll('#pills button')].find(b=>b.textContent==='Casino 1'));await sleep(30);
+   const f5=new w.File([b5],'alertes.xlsx');if(!f5.arrayBuffer)f5.arrayBuffer=async()=>b5.buffer.slice(b5.byteOffset,b5.byteOffset+b5.length);
+   const inp5=$('#imp-file');Object.defineProperty(inp5,'files',{value:[f5],configurable:true});inp5.dispatchEvent(new w.Event('change',{bubbles:true}));
+   for(let i=0;i<100&&$('#detail').hidden;i++)await sleep(50);
+   const t=$('#detail-body').textContent;const w1=/ligne 5 : la formule de la colonne D \(=B4\*C5\) utilise la ligne 4/.test(t),w2=/ne compte pas les lignes 5, 6/.test(t);
+   console.log('alertes import:',w1,w2);if(!w1||!w2)errs.push('alertes import');
+   click(d.querySelector('[data-a=close-detail]'));await sleep(20);}
   console.log('errors:',errs);
   if(errs.length){console.error('ÉCHEC : erreurs JavaScript');process.exitCode=1}else console.log('OK : test réussi');
   process.exit(process.exitCode||0);

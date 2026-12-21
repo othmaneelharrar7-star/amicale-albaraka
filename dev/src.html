@@ -81,6 +81,7 @@ main{padding:2px 16px 120px;display:flex;flex-direction:column;gap:10px}
 body.selmode .fab{display:none}
 .pay-more summary{cursor:pointer;font-weight:700;color:var(--blue-ink);min-height:44px;display:flex;align-items:center}
 .tabbar a{position:relative}.badge{position:absolute;top:4px;right:18%;min-width:20px;height:20px;padding:0 5px;border-radius:99px;background:#D93025;color:#fff;font-size:11px;font-weight:800;display:grid;place-items:center}.badge[hidden]{display:none}
+table.mois{border-collapse:collapse;width:100%;font-size:13px}table.mois th,table.mois td{padding:8px 6px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}table.mois th[scope=row],table.mois thead th:first-child{text-align:left}table.mois thead th{color:var(--muted);font-size:12px}table.mois .neg{color:var(--bad)}table.mois .pos{color:#2E8B3E}
 .hist{padding:8px 0;border-bottom:1px solid var(--line)}.hist:last-child{border-bottom:0}
 #xlview{z-index:30}#share{z-index:31}
 .sh-prev{max-height:55vh;overflow:auto;border-radius:12px;border:1px solid var(--line);background:#fff}.sh-prev img{display:block;width:100%;height:auto}
@@ -936,12 +937,13 @@ function facStatus(f){
   if(p>0)return {c:"info",t:"Partielle"};
   return {c:"",t:"À payer"};
 }
-function depSeg(n2){return '<div class="seg" role="group" aria-label="Affichage des dépenses"><button type="button" data-a="dep" data-id="resume" aria-pressed="'+(ui.dep!=="factures")+'">Résumé</button><button type="button" data-a="dep" data-id="factures" aria-pressed="'+(ui.dep==="factures")+'">Factures ('+n2+')</button></div>'}
+function depSeg(n2){var b=function(id,l){return '<button type="button" data-a="dep" data-id="'+id+'" aria-pressed="'+(ui.dep===id||(id==="resume"&&!ui.dep))+'">'+l+'</button>'};return '<div class="seg" role="group" aria-label="Affichage des dépenses">'+b("resume","Résumé")+b("factures","Factures ("+n2+")")+b("caisse","Caisse")+'</div>'}
 var XL_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>';
 function depHTML(){
   var all=state.factures.filter(inScope).sort(byDateDesc);
   var h=depSeg(all.length);
   if(ui.dep==="factures")return h+facHTML(all);
+  if(ui.dep==="caisse")return h+caisseHTML();
   var tot=sum(all),paid=sum(all,"paye"),by={},byP={},byN={};
   all.forEach(function(f){var k=f.poste||"Divers";by[k]=(by[k]||0)+n(f.montant);byP[k]=(byP[k]||0)+n(f.paye);byN[k]=(byN[k]||0)+1});
   var keys=Object.keys(by).sort(function(a,b){return by[b]-by[a]}),top=keys.slice(0,3).map(function(k){return [k,by[k]]});
@@ -962,6 +964,77 @@ function depHTML(){
     h+='<button type="button" class="card" data-a="dep-poste" data-id="'+esc(k)+'" aria-label="Voir les factures '+esc(k)+'"><div class="line"><span class="t">'+esc(k)+'</span><span class="s">'+byN[k]+' facture'+(byN[k]>1?"s":"")+'</span></div><div class="line num" style="margin-top:4px;align-items:baseline"><span class="amt" style="font-size:16px">'+dh(by[k])+'</span><span class="s">'+(r?"Reste "+dh(r):"Tout payé")+'</span></div></button>';
   });
   return h+'</div>';
+}
+/* ---------- caisse et banque : encaissements des adhérents et dépenses payées, par mois ---------- */
+var MOIS=["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"];
+function moisLab(k){return MOIS[+k.slice(5,7)-1]+" "+k.slice(0,4)}
+function caisseData(){
+  var ads={};state.adherents.filter(inScope).forEach(function(a){ads[a.id]=a});
+  var pays=state.paiements.filter(function(p){return ads[p.adherentId]}),facs=state.factures.filter(inScope);
+  var dejaP=Object.keys(ads).reduce(function(t,k){return t+n(ads[k].dejaPaye)},0);
+  var mode={};pays.forEach(function(p){var m=p.mode||"Non précisé";mode[m]=(mode[m]||0)+n(p.montant)});
+  var mo={};pays.forEach(function(p){if(!p.date)return;var k=String(p.date).slice(0,7);(mo[k]=mo[k]||{in:0,out:0,np:0,nf:0}).in+=n(p.montant);mo[k].np++});
+  facs.forEach(function(f){if(!f.date||!n(f.paye))return;var k=String(f.date).slice(0,7);(mo[k]=mo[k]||{in:0,out:0,np:0,nf:0}).out+=n(f.paye);mo[k].nf++});
+  var chq={};state.cheques.filter(inScope).filter(function(c){return (c.sens||"recu")==="recu"}).forEach(function(c){var st=c.statut||"attente";chq[st]=(chq[st]||0)+n(c.montant)});
+  var enc=dejaP+sum(pays),dep=sum(facs,"paye");
+  return {pays:pays,facs:facs,dejaP:dejaP,mode:mode,mo:mo,chq:chq,enc:enc,dep:dep,ads:ads};
+}
+function caisseHTML(){
+  var c=caisseData(),keys=Object.keys(c.mo).sort().reverse(),cum={},run=c.dejaP;
+  Object.keys(c.mo).sort().forEach(function(k){run+=c.mo[k].in-c.mo[k].out;cum[k]=run});
+  var cur=today().slice(0,7),ms=Object.keys(c.mo);if(ms.indexOf(cur)<0)ms.push(cur);ms.sort().reverse();
+  var h='<div class="head"><select class="search" id="f-rmois" aria-label="Mois du rapport">'+ms.map(function(k){return '<option value="'+k+'">'+moisLab(k)+'</option>'}).join("")+'</select><button type="button" class="btn" data-a="rapport">Rapport du mois (PDF)</button></div>';
+  h+='<div class="tiles num"><div class="tile"><span class="lbl">Encaissé (adhérents)</span><b>'+short(c.enc)+'</b></div><div class="tile"><span class="lbl">Dépenses payées</span><b>'+short(c.dep)+'</b></div></div>';
+  h+='<div class="hero" style="display:flex;justify-content:space-between;align-items:baseline"><span class="lbl">Solde (encaissé − dépensé)</span><span class="big num" style="font-size:24px">'+short(c.enc-c.dep)+'</span></div>';
+  h+='<div class="head"><h2>Par mode de paiement</h2></div><div class="card"><div class="stack" style="gap:6px">';
+  if(c.dejaP)h+='<div class="line"><span>Déjà payé (avant l\'application / fichier Excel)</span><b class="num">'+dh(c.dejaP)+'</b></div>';
+  Object.keys(c.mode).sort().forEach(function(m){h+='<div class="line"><span>'+esc(m)+'</span><b class="num">'+dh(c.mode[m])+'</b></div>'});
+  h+='</div></div>';
+  var CL={attente:"À remettre à la banque",remis:"Remis à la banque",encaisse:"Encaissés",impaye:"Impayés"};
+  if(Object.keys(c.chq).length){h+='<div class="head"><h2>Chèques reçus</h2></div><div class="card"><div class="stack" style="gap:6px">';["attente","remis","encaisse","impaye"].forEach(function(k){if(c.chq[k])h+='<div class="line"><span>'+CL[k]+'</span><b class="num">'+dh(c.chq[k])+'</b></div>'});h+='</div></div>'}
+  h+='<div class="head"><h2>Par mois</h2></div>';
+  if(!keys.length)return h+'<div class="empty">Aucun paiement ni dépense daté pour le moment.</div>';
+  h+='<div class="card" style="overflow-x:auto"><table class="mois num"><thead><tr><th scope="col">Mois</th><th scope="col">Encaissé</th><th scope="col">Dépensé</th><th scope="col">Solde du mois</th><th scope="col">Solde cumulé</th></tr></thead><tbody>';
+  keys.forEach(function(k){var m=c.mo[k],sd=m.in-m.out;h+='<tr><th scope="row">'+moisLab(k)+'</th><td>'+num(m.in)+'</td><td>'+num(m.out)+'</td><td class="'+(sd<0?"neg":"pos")+'">'+num(sd)+'</td><td>'+num(cum[k])+'</td></tr>'});
+  return h+'</tbody></table><p class="s" style="margin:8px 0 0">Les dépenses sont comptées au mois de la facture. Le solde cumulé part du « déjà payé » des fiches.</p></div>';
+}
+/* ---------- rapport mensuel en PDF ---------- */
+function rapportPdf(mk){
+  var p=P(),c=caisseData(),pages=[],P0=null,g=null,y=0;
+  var newPage=function(){if(P0)pages.push(canvasPage(P0.c));P0=pageCanvas();g=P0.g;docHeader(g,"RAPPORT DU MOIS",(p?p.nom:"")+(ui.section?" · "+ui.section:"")+" · "+moisLab(mk));y=410};
+  var need=function(hh){if(y+hh>1660)newPage()};
+  var title=function(t){need(90);g.fillStyle="#0B2A5E";g.font="bold 34px sans-serif";g.fillText(t,80,y);y+=20;g.fillStyle="#3B73C5";g.fillRect(80,y,1080,3);y+=50};
+  var kv=function(k,v){need(44);g.fillStyle="#51607A";g.font="28px sans-serif";g.fillText(k,80,y);g.fillStyle="#0A1F44";g.font="bold 28px sans-serif";var w=g.measureText(v).width;g.fillText(v,1160-w,y);y+=44};
+  var table=function(cols,rows){var x=[80];cols.forEach(function(cl,i){x.push(x[i]+cl[1])});
+    var head=function(){need(50);g.fillStyle="#E3ECFA";g.fillRect(80,y-32,1080,44);g.fillStyle="#1B3F7A";g.font="bold 22px sans-serif";cols.forEach(function(cl,i){g.fillText(cl[0],x[i]+6,y)});y+=44};
+    head();g.font="22px sans-serif";
+    rows.forEach(function(r){if(y+38>1660){newPage();head();g.font="22px sans-serif"}g.fillStyle="#0A1F44";r.forEach(function(v,i){var t=String(v==null?"":v),mw=cols[i][1]-12;while(t.length>3&&g.measureText(t).width>mw)t=t.slice(0,-2);if(cols[i][2]){var w=g.measureText(t).width;g.fillText(t,x[i]+cols[i][1]-6-w,y)}else g.fillText(t,x[i]+6,y)});y+=36});
+    y+=20};
+  newPage();
+  var pm=c.pays.filter(function(q){return String(q.date||"").slice(0,7)===mk}).sort(function(a,b){return String(a.date).localeCompare(String(b.date))});
+  var fm=c.facs.filter(function(f){return String(f.date||"").slice(0,7)===mk});
+  var inM=sum(pm),outM=sum(fm,"paye");
+  title("Le mois en bref");kv("Encaissé ce mois ("+pm.length+" paiement"+(pm.length>1?"s":"")+")",dh(inM));kv("Dépenses payées ce mois ("+fm.length+" facture"+(fm.length>1?"s":"")+")",dh(outM));kv("Solde du mois",dh(inM-outM));
+  var sold=Object.keys(c.ads).map(function(k){return c.ads[k]}).filter(function(a){return !isFree(a)}),tp=sum(sold,"prix"),pd=sold.reduce(function(t,a){return t+paidOf(a)},0);
+  y+=10;title("Situation du projet");kv("Adhérents",String(sold.length));kv("Prix total",dh(tp));kv("Total payé ("+pctOf(pd,tp)+" %)",dh(pd));kv("Reste à payer",dh(Math.max(0,tp-pd)));kv("Encaissé − dépensé (depuis le début)",dh(c.enc-c.dep));
+  var late=sold.filter(function(a){return lateOf(a)>0});kv("Avance incomplète",late.length+" adhérent"+(late.length>1?"s":"")+" · "+dh(late.reduce(function(t,a){return t+lateOf(a)},0)));
+  var ca=chqAlerts(state.cheques.filter(inScope));if(ca.length)kv("Chèques à traiter (échéance arrivée ou impayés)",ca.length+" · "+dh(sum(ca)));
+  y+=10;title("Paiements reçus ce mois");
+  if(pm.length)table([["Date",130],["Adhérent",330],["Lot",120],["Mode",150],["Référence",170],["Montant",180,1]],pm.map(function(q){var a=c.ads[q.adherentId]||{};return [fdate(q.date),a.nom||"",a.lot||"",q.mode||"",q.reference||"",num(q.montant)]}));
+  else{need(40);g.fillStyle="#51607A";g.font="26px sans-serif";g.fillText("Aucun paiement ce mois.",80,y);y+=50}
+  title("Factures du mois");
+  if(fm.length)table([["Date",130],["Fournisseur",360],["Corps de métier",260],["Montant",160,1],["Payé",170,1]],fm.map(function(f){return [fdate(f.date),f.fournisseur||"",f.poste||"",num(f.montant),num(f.paye)]}));
+  else{need(40);g.fillStyle="#51607A";g.font="26px sans-serif";g.fillText("Aucune facture ce mois.",80,y);y+=50}
+  if(late.length){title("Avance incomplète");table([["Adhérent",420],["Lot",160],["Payé",240,1],["Il manque",260,1]],late.sort(function(a,b){return lateOf(b)-lateOf(a)}).map(function(a){return [a.nom,a.lot||"",num(paidOf(a)),num(lateOf(a))]}))}
+  pages.push(canvasPage(P0.c));
+  pages.forEach(function(pg,i){});
+  return {u8:pdfFromJpegs(pages),n:pages.length,img:P0.c.toDataURL("image/jpeg",0.6)};
+}
+function openRapport(){
+  var sel=$("#f-rmois"),mk=sel&&sel.value||today().slice(0,7);
+  var p=P();
+  try{var out=rapportPdf(mk)}catch(e){notice(String(e&&e.message||e));return}
+  shareOpen({title:"Rapport · "+moisLab(mk),sub:(p?p.nom:"")+" · "+out.n+" page"+(out.n>1?"s":"")+" (aperçu de la dernière page)",img:out.img,u8:out.u8,name:"Rapport "+cleanName((p?p.nom:"")+(ui.section?" "+ui.section:""))+" "+mk+".pdf",text:""});
 }
 var FAC_ST=["À valider","À payer","Partielle","Payée"];
 function facHTML(all){
@@ -1658,7 +1731,7 @@ function readSheet(XL,ws,name){
   var keysOf=function(i){return (raw[i]||[]).map(function(v,c){return grp[i+","+c]||typeof v==="number"?"":headKey(v)})};
   var qual=function(k){var has=function(x){return k.indexOf(x)>=0};var cnt=["prix","prixAmb","prixM2","surface","nom","avance","paye"].filter(has).length;return (has("lot")||has("num"))&&cnt>=2};
   var isTotal=function(r){var f=normH(nonEmpty(r)[0]||"");return /^(total|sous total|s\/total|reste|montant total|totaux|surface (appartement|lotissement)?$)/.test(f)&&numCount(r)>=0&&!/^\d/.test(f)};
-  var blocks=[],cur=null,lastMap=null,pending="",warns=[];
+  var blocks=[],cur=null,lastMap=null,pending="",warns=[],totRows=[];
   for(var i=0;i<raw.length;i++){
     var r=raw[i]||[],ne=nonEmpty(r);if(!ne.length)continue;
     var k1=keysOf(i),hdr=null,hrows=1;
@@ -1669,7 +1742,7 @@ function readSheet(XL,ws,name){
       cur={map:m,title:pending||gt||"",rows:[],header:true};blocks.push(cur);lastMap=m;pending="";i+=hrows-1;continue;
     }
     var f0=txt(ne[0]);
-    if(isTotal(r))continue;
+    if(isTotal(r)){totRows.push(i);continue}
     var dataLike=ne.length>=2&&(numCount(r)>=1||r.some(isCode));
     var titleLike=!numCount(r.filter(function(v,c){return c>0}))&&isNaN(numOf(f0))&&(ne.length===1||k1.filter(function(x){return x}).length>=ne.length-1);
     if(titleLike&&!(ne.length>=2&&r.some(function(v,ci){return ci>0&&isCode(v)&&!k1[ci]}))){pending=f0;if(cur)lastMap=cur.map;cur=null;continue}
@@ -1691,6 +1764,7 @@ function readSheet(XL,ws,name){
       var w=function(msg){warns.push((b.title||"Tableau "+(bi+1))+" · ligne "+line+(lot?" ("+lot+")":"")+" : "+msg)};
       if(!lot&&nm&&(nom||txt(g("surface"))))lot="N°"+nm;
       if(!lot&&!nom)return;
+      (b.recI=b.recI||[]).push(row.i);
       var rec={nom:nom,lot:lot,immeuble:txt(g("immeuble")),etage:txt(g("etage"))||etageOf(g("nature")),surface:Math.round(parseNum(g("surface"),w)*100)/100,
         prixM2:Math.round(parseNum(g("prixM2"),w)),prix:Math.round(parseNum(g("prix"),w)),avance:Math.round(parseNum(g("avance"),w)),dejaPaye:Math.round(parseNum(g("paye"),w)),
         tel:m.tel!=null&&m.tel!==m.nom?txt(g("tel")):"",note:txt(g("note")),section:txt(g("section")),_reste:numOf(g("reste")),_nature:txt(g("nature")),
@@ -1717,7 +1791,40 @@ function readSheet(XL,ws,name){
     recs.forEach(function(x){x._src.reste=resteMode;delete x._reste});
     out.push({title:b.title||"",recs:recs,guessed:!!b.guessed,numLots:numLots});
   });
+  if(out.length)xlFormulaWarns(XL,ws,blocks,totRows,r0,c0,rg,warns);
   return out.length?{name:name,blocks:out,warns:warns}:null;
+}
+/* Erreurs fréquentes dans les fichiers : formule d'une ligne qui lit une autre ligne (=F30*63% sur la ligne 31),
+   total =SUM(H5:H29) qui oublie des lignes du tableau. */
+function xlFormulaWarns(XL,ws,blocks,totRows,r0,c0,rg,warns){
+  var refRe=/(\$?)([A-Z]{1,3})(\$?)(\d+)(?![\d(])/g;
+  blocks.forEach(function(b){
+    if(!b.recI||!b.recI.length)return;
+    var rows=b.recI.map(function(i){return i+r0+1});
+    for(var c=rg.s.c;c<=rg.e.c;c++){
+      var list=[];
+      rows.forEach(function(R){var cl=ws[XL.utils.encode_cell({r:R-1,c:c})];if(!cl||!cl.f)return;
+        var f=String(cl.f);if(/SUM\(|!/.test(f))return;
+        var norm=f.replace(refRe,function(m,a1,col,a2,row){return a2?m:col+"{"+(+row-R)+"}"});list.push({R:R,f:f,norm:norm})});
+      if(list.length<3)continue;
+      var cnt={};list.forEach(function(x){cnt[x.norm]=(cnt[x.norm]||0)+1});
+      var best=Object.keys(cnt).sort(function(a,b2){return cnt[b2]-cnt[a]})[0];
+      if(cnt[best]<list.length*0.6||/\{-?[1-9]/.test(best))continue;
+      list.forEach(function(x){if(x.norm===best)return;var m=x.norm.match(/\{(-?\d+)\}/g);if(!m||!m.some(function(o){return o!=="{0}"}))return;
+        var other=x.f.match(/[A-Z]{1,3}(\d+)/g).map(function(z){return +z.replace(/[A-Z]/g,"")}).filter(function(z){return z!==x.R});
+        warns.push((b.title||"Tableau")+" · ligne "+x.R+" : la formule de la colonne "+XL.utils.encode_col(c)+" (="+x.f+") utilise la ligne "+other[0]+" au lieu de la ligne "+x.R+" (les autres lignes : ="+best.replace(/\{0\}/g,"")+"…). Vérifiez ce montant.")});
+    }
+  });
+  totRows.forEach(function(ti){
+    var T=ti+r0+1,b=null,bl=-1;blocks.forEach(function(x){var l=(x.recI||[]).filter(function(i){return i<ti});if(l.length&&l[l.length-1]>bl){bl=l[l.length-1];b=x}});
+    if(!b)return;var rows=b.recI.filter(function(i){return i<ti}).map(function(i){return i+r0+1});
+    for(var c=rg.s.c;c<=rg.e.c;c++){
+      var cl=ws[XL.utils.encode_cell({r:T-1,c:c})],f=cl&&cl.f?String(cl.f).replace(/\$/g,""):"",m=f.match(/^SUM\(([A-Z]{1,3})(\d+):([A-Z]{1,3})(\d+)\)$/i);
+      if(!m||m[1]!==m[3])continue;var a=+m[2],z=+m[4];
+      var miss=rows.filter(function(R){if(R>=a&&R<=z)return false;var dc=ws[XL.utils.encode_cell({r:R-1,c:c})];return dc&&typeof dc.v==="number"&&dc.v!==0});
+      if(miss.length)warns.push((b.title||"Tableau")+" · ligne "+T+" : le total de la colonne "+m[1]+" (="+f+") ne compte pas "+(miss.length>1?"les lignes ":"la ligne ")+miss.join(", ")+" (total oublié : "+num(miss.reduce(function(t,R){return t+n(ws[XL.utils.encode_cell({r:R-1,c:c})].v)},0))+"). L'application, elle, compte toutes les lignes.");
+    }
+  });
 }
 function guessSection(title,recs,p){
   var secs=sections(p),t=normH(title);
@@ -2273,7 +2380,7 @@ function aiReset(){
 function aiOpen(){if(!$("#ai-msgs").children.length)aiReset();$("#ai").hidden=false;setTimeout(function(){try{$("#ai-in").focus()}catch(e){}},50)}
 function aiClose(){$("#ai").hidden=true}
 /* ---------- Tableau de bord ---------- */
-var APP_VERSION="4.1",ACCOUNT=null;
+var APP_VERSION="5.0",ACCOUNT=null;
 var EYE_ON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
 var EYE_OFF='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.1A10.6 10.6 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4M6.6 6.6A17 17 0 0 0 2 12s3.6 7 10 7a9.8 9.8 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
 function pwEyes(root){
@@ -2807,6 +2914,7 @@ document.addEventListener("click",function(e){
   else if(a==="flt"){ui.flt=id;ui.sel=null;renderAll()}
   else if(a==="relance"){var ra=state.adherents.find(function(x){return x.id===id});if(ra){var u="https://wa.me/"+waPhone(ra.tel)+"?text="+encodeURIComponent(relanceText(ra));if(window.AndroidBridge)location.href=u;else window.open(u,"_blank","noopener");auditWrite("Relance","adherents",(ra.nom||"")+" · "+(ra.lot||""),"Avance : reste "+dh(lateOf(ra)),ra.projet)}}
   else if(a==="recu")openReceipt(id);
+  else if(a==="rapport")openRapport();
   else if(a==="sh-close")shareClose();
   else if(a==="sh-send")shareSend();
   else if(a==="sh-wa")shareWa();

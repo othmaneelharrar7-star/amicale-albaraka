@@ -36,12 +36,18 @@ Application de gestion interne du bureau de l'Amicale Albaraka (Président, Secr
 - `projets` : `nom`, `sections` (« Appartements, Résidence 1, … »), `ordre`, `modele` (fichier Excel d'origine importé).
 - `adherents` : `projet`, `section`, `lot`, `etage`, `immeuble`, `nom` (vide = lot DISPONIBLE), `tel`, `surface`, `prixM2`, `prix`, `avance`, `dejaPaye`, `tranches`, `refCheque`, `banque`, `note`, `src` (lien vers la ligne du fichier Excel d'origine : ne jamais le perdre).
 - `paiements` : `adherentId`, `projet`, `date`, `montant`, `tranche`, `mode`, `reference`, `banque`, `note`.
+- `paiements.chequeId` : chèque lié dans `cheques` (case « l'ajouter aussi dans la page Chèques » ; montant du chèque = somme des paiements liés, utile quand un chèque est réparti sur plusieurs lots). `adherents.montantT60` : montant de la tranche 60 % fixé à la main.
+- `historique` : journal des modifications (`at`, `by`, `action`, `col`, `label`, `details`, `proj` — pas `projet`). Écrit par le wrapper de `save`/`remove` (dev/src.html, coupé pendant un import : une seule ligne « Import Excel ») et par le connecteur MCP (`by: "Claude (connecteur)"`).
 - `cheques`, `factures` (`valP`/`valT` = validations), `phases`, `journal`, `documents`, `fichiers` (pièces jointes en Bytes ≤ 950 Ko), `meta` (`config` : jeton App Check ; `mcp` : adresse du connecteur).
 - Montant payé = `dejaPaye` + somme des paiements. `dejaPayeParts` = détail des versements lu dans le fichier Excel (case « Montant payé » écrite comme `=900000+400000`), valable seulement si la somme = `dejaPaye` (`partsValid`). Les données déjà importées sont complétées automatiquement depuis le fichier d'origine gardé (`excelPartsFromModels`). « Ajouter le chèque » transforme tous ces versements en vrais paiements (tranche 1…n), `dejaPaye` passe à 0. Projets « Casino » = bungalows (pas d'étage ni d'immeuble) ; étage/immeuble seulement pour Sid El Abed et la partie Appartements de Val d'Or (`showEtage`).
 
 ## Sauvegarde et restauration
 
 Tableau de bord > Sauvegarde : « Télécharger une sauvegarde » (JSON complet, photos en base64, sans `am_meta`) et « Restaurer depuis un fichier » (JSON ou `.json.enc` de la sauvegarde automatique). La restauration **ne recrée que les éléments absents** (supprimés depuis) et ne modifie jamais ceux qui existent. Format : `{app:"amicale-albaraka", type:"sauvegarde", collections:{<col>:[{__id, ...champs}]}}`, octets en `{__bytes:base64}`.
+
+## Fonctions ajoutées en v5.0
+
+Reçu PDF de chaque paiement (canvas → JPEG → PDF écrit à la main, `pdfFromJpegs`) avec envoi (`AndroidBridge.shareFile`) et message WhatsApp ; rapport du mois PDF (Dépenses > Caisse) ; caisse et banque par mois ; filtre « Avance incomplète » avec relance WhatsApp ; pastille des chèques à traiter ; lecture de la photo d'un chèque par Gemini (`chqOcr`, `generateContent` avec image) ; déplacer / répartir un paiement ; alertes à l'import (`xlFormulaWarns` : formule qui lit une autre ligne, `SUM` qui oublie des lignes) ; bouton retour Android (`window.appBack`).
 
 ## Points sensibles
 
