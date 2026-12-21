@@ -10,7 +10,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 const E = process.env;
-const COLS = ["projets", "adherents", "paiements", "cheques", "factures", "phases", "journal", "documents", "fichiers"];
+const COLS = ["projets", "adherents", "paiements", "cheques", "factures", "phases", "journal", "documents", "historique", "fichiers"];
 const BASE = `https://firestore.googleapis.com/v1/projects/${E.FB_PROJECT_ID}/databases/(default)/documents/`;
 
 async function signIn() {

@@ -30,7 +30,7 @@ const dom=new JSDOM(html,{runScripts:'dangerously',url:'https://appassets.androi
    Bytes:(()=>{const mk=u=>({toUint8Array:()=>u,toBase64:()=>Buffer.from(u).toString('base64')});return {fromUint8Array:mk,fromBase64String:b=>mk(Uint8Array.from(Buffer.from(b,'base64')))}})(),
    getDocs:async c=>({docs:Object.entries(store[c.col]||{}).map(([id,d])=>({id,data:()=>d}))}),
    GoogleAIBackend:function(){},getAI:()=>({}),initializeAppCheck:(a,o)=>{w.__ac=w.FIREBASE_APPCHECK_DEBUG_TOKEN||o.provider.key},ReCaptchaV3Provider:function(k){this.key=k},CustomProvider:function(o){this.o=o},
-   getGenerativeModel:(ai,o)=>{w.__aiCfg=o;return {startChat:(h)=>{w.__aiHist=h;let step=0;const sm=async(m)=>{w.__aiSent=(w.__aiSent||[]).concat([m]);step++;
+   getGenerativeModel:(ai,o)=>{if(o&&o.generationConfig&&o.generationConfig.responseMimeType==='application/json'&&!o.tools)return {generateContent:async(parts)=>{w.__ocrParts=parts;return {response:{text:()=>'{"montant":582400,"numero":"4017667","banque":"Banque Populaire","date":"2026-11-20","tireur":"TIREUR TEST"}'}}}};w.__aiCfg=o;return {startChat:(h)=>{w.__aiHist=h;let step=0;const sm=async(m)=>{w.__aiSent=(w.__aiSent||[]).concat([m]);step++;
      if(!w.__ac)throw new Error('AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/x/models/m:generateContent: [403 ] Permission denied on the service. ACCESS_DENIED');
      if(o.model==='gemini-3.8-flash'&&!w.__modelFail){w.__modelFail=1;throw new Error('models/gemini-3.8-flash is not found for API version v1beta')}
      if(step===1)return {response:{functionCalls:()=>[{name:'ajouter_paiement',args:{projet:'sid el abed',lot:'a.2',montant:100000,mode:'Chèque',reference:'777'}}],text:()=>''}};
@@ -333,6 +333,36 @@ async function fill(vals){for(const k in vals){const el=$('#form').elements[k];i
    const r1=w.appBack(),f1=$('#overlay').hidden,dt1=!$('#detail').hidden,r2=w.appBack(),dt2=$('#detail').hidden,r3=w.appBack();
    console.log('retour: formulaire fermé',r1&&f1,'| fiche encore ouverte',dt1,'| fiche fermée',r2&&dt2,'| rien à fermer',r3===false);
    if(!(r1&&f1&&dt1&&r2&&dt2&&r3===false))errs.push('bouton retour');}
+  // v5.0 : historique des modifications
+  {const h=Object.values(w.__store.am_historique||{});console.log('historique:',h.length,'entrées | ex.',JSON.stringify(h.find(e=>e.col==='paiements')||{}).slice(0,200));
+   if(!h.some(e=>e.col==='paiements'&&e.action==='Ajout')||!h.some(e=>e.action==='Suppression')||!h.some(e=>/^Import Excel/.test(e.action)))errs.push('historique');
+   click($('#btn-dash'));await sleep(40);const ok=/Historique des modifications/.test($('#dash-body').textContent)&&/Ajout · Paiement/.test($('#dash-body').textContent);console.log('historique affiché:',ok);if(!ok)errs.push('historique affiché');
+   click(d.querySelector('#dash [data-a=dash-close]'));await sleep(20);}
+  // v5.0 : lecture IA du chèque, chèque lié dans la page Chèques, répartition d'un paiement sur un autre lot
+  {w.location.hash='#adherents';await sleep(30);click([...d.querySelectorAll('#pills button')].find(b=>b.textContent==='Sid El Abed'));await sleep(40);
+   const ids=Object.entries(w.__store.am_adherents).filter(([k,v])=>v.projet==='sidelabed'&&v.nom&&d.querySelector('#view [data-a=detail][data-id="'+k+'"]')).map(x=>x[0]);
+   const A=ids[0],B=ids[1];
+   click(d.querySelector('#view [data-a=detail][data-id="'+A+'"]'));await sleep(30);click(d.querySelector('#detail [data-a=new][data-col=paiements]'));await sleep(20);
+   const img=new w.File([Buffer.from('/9j/4AAQSkZJRgABAQ','base64')],'cheque.jpg',{type:'image/jpeg'});Object.defineProperty($('#fld-file'),'files',{value:[img],configurable:true});
+   click(d.querySelector('[data-a=ocr]'));for(let i=0;i<60&&!/Lu :|impossible|Rien/.test($('#ocr-msg').textContent);i++)await sleep(50);
+   console.log('lecture chèque:',$('#ocr-msg').textContent.slice(0,110),'| montant',$('#fld-montant').value,'ref',$('#fld-reference').value,'date',$('#fld-date').value);
+   if($('#fld-montant').value!=='582400'||$('#fld-reference').value!=='4017667'||$('#fld-date').value!=='2026-11-20')errs.push('lecture chèque IA');
+   Object.defineProperty($('#fld-file'),'files',{value:[],configurable:true});
+   submit('#form');await sleep(120);
+   const pay=Object.entries(w.__store.am_paiements).find(([k,v])=>v.reference==='4017667');const chq=pay&&Object.entries(w.__store.am_cheques).find(([k,v])=>k===pay[1].chequeId);
+   console.log('chèque lié:',chq&&JSON.stringify([chq[1].numero,chq[1].montant,chq[1].statut,chq[1].tiers]));
+   if(!chq||chq[1].montant!==582400)errs.push('chèque lié');
+   // répartir 200 000 sur l'adhérent B
+   click([...d.querySelectorAll('#detail [data-a=edit][data-col=paiements]')].find(b=>b.dataset.id===pay[0]));await sleep(30);
+   $('#fld-splitamt').value='200000';$('#fld-splitto').value=B;submit('#form');await sleep(150);
+   const p1=w.__store.am_paiements[pay[0]],p2=Object.values(w.__store.am_paiements).find(v=>v.adherentId===B&&v.reference==='4017667');const c2=w.__store.am_cheques[chq[0]];
+   console.log('répartition: ici',p1.montant,'| autre lot',p2&&p2.montant,'| chèque',c2.montant,'| chèques N° 4017667:',Object.values(w.__store.am_cheques).filter(c=>c.numero==='4017667').length);
+   if(p1.montant!==382400||!p2||p2.montant!==200000||c2.montant!==582400||Object.values(w.__store.am_cheques).filter(c=>c.numero==='4017667').length!==1)errs.push('répartition');
+   // déplacer le paiement restant vers B
+   click([...d.querySelectorAll('#detail [data-a=edit][data-col=paiements]')].find(b=>b.dataset.id===pay[0]));await sleep(30);
+   $('#fld-moveto').value=B;submit('#form');await sleep(120);console.log('déplacé vers B:',w.__store.am_paiements[pay[0]].adherentId===B);
+   if(w.__store.am_paiements[pay[0]].adherentId!==B)errs.push('déplacer paiement');
+   click(d.querySelector('[data-a=close-detail]'));await sleep(20);}
   console.log('errors:',errs);
   if(errs.length){console.error('ÉCHEC : erreurs JavaScript');process.exitCode=1}else console.log('OK : test réussi');
   process.exit(process.exitCode||0);

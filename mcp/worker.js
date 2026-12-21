@@ -422,7 +422,16 @@ async function rpc(msg, env, origin) {
   if (method === "tools/call") {
     const name = params && params.name, fn = TOOL_FN[name] || WRITE_FN[name];
     if (!fn) return err(-32602, "Outil inconnu : " + name);
-    try { const s = await loadAll(env); return ok({ content: [{ type: "text", text: await fn(s, (params && params.arguments) || {}, env, origin) }] }); }
+    try {
+      const s = await loadAll(env), args = (params && params.arguments) || {}, text = await fn(s, args, env, origin);
+      /* historique des modifications de l'application : chaque écriture du connecteur y est notée */
+      if (WRITE_FN[name] && /^✅/.test(text)) {
+        const lines = text.split("\n"), p = args.projet ? (() => { try { return findProj(s, args.projet); } catch (e) { return null; } })() : null;
+        await fsSet(env, "historique", newId(), { at: nowIso(), by: "Claude (connecteur)", action: { modifier_adherent: args.deplacer_vers ? "Déplacement" : "Modification", ajouter_adherent: "Ajout", ajouter_paiement: "Ajout", ajouter_cheque: "Ajout", joindre_fichier: "Pièce jointe" }[name] || name,
+          col: { modifier_adherent: "adherents", ajouter_adherent: "adherents", ajouter_paiement: "paiements", ajouter_cheque: "cheques", joindre_fichier: FILE_COLS[args.cible] || "" }[name] || "", label: lines[0].replace(/^✅\s*/, "").slice(0, 200), details: lines.slice(1, 5).map(l => l.replace(/^- /, "")).join(" · ").slice(0, 400), proj: p ? p.id : "" }).catch(() => {});
+      }
+      return ok({ content: [{ type: "text", text }] });
+    }
     catch (e) { return ok({ content: [{ type: "text", text: "Erreur : " + (e && e.message || e) }], isError: true }); }
   }
   return err(-32601, "Méthode inconnue : " + method);

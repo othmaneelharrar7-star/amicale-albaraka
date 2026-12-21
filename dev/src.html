@@ -79,6 +79,8 @@ main{padding:2px 16px 120px;display:flex;flex-direction:column;gap:10px}
 .fab svg{width:22px;height:22px}
 .fab[hidden]{display:none}
 body.selmode .fab{display:none}
+.pay-more summary{cursor:pointer;font-weight:700;color:var(--blue-ink);min-height:44px;display:flex;align-items:center}
+.hist{padding:8px 0;border-bottom:1px solid var(--line)}.hist:last-child{border-bottom:0}
 #xlview{z-index:30}
 .sheet.xlv{max-width:1100px;width:100%;display:flex;flex-direction:column;max-height:94vh}
 .xlv-wrap{overflow:auto;flex:1;min-height:200px;border-radius:14px;background:#fff;border:1px solid #dde3ee;margin-top:8px;-webkit-overflow-scrolling:touch}
@@ -446,7 +448,7 @@ header{background:rgba(245,249,255,.62);-webkit-backdrop-filter:blur(22px) satur
 <script>
 (function(){
 "use strict";
-var COLS=["projets","adherents","paiements","cheques","factures","phases","journal","documents"];
+var COLS=["projets","adherents","paiements","cheques","factures","phases","journal","documents","historique"];
 var VIEWS={adherents:"Adhérents",cheques:"Chèques",depenses:"Dépenses",travaux:"Travaux",documents:"Documents"};
 var MODES=["Chèque","Virement","Espèces"];
 var POSTES=["Terrain","Études et honoraires","Gros œuvre","Second œuvre","Électricité","Plomberie","Menuiserie","Peinture et finitions","Aluminium","Carrelage (pose)","Fourniture carrelage","Pierre et marbre","Plaquiste (plâtre, faux plafond)","Climatisation","VRD et piscine","Frais administratifs","Divers"];
@@ -696,6 +698,45 @@ function errMsg(e){
   if(c==="quota_or_state"||c==="quota_exceeded")return "Espace de stockage plein. Supprimez d'anciens fichiers.";
   if(c==="invalid_argument"||c==="not_granted")return "Vous n'avez pas le droit de modifier ces données.";
   return "Enregistrement impossible pour le moment. Vérifiez la connexion et réessayez.";
+}
+/* ---------- historique des modifications : qui a ajouté, modifié ou supprimé quoi, et quand ---------- */
+var AUDIT_SKIP={historique:1,meta:1,fichiers:1},auditOff=false;
+var COL_LAB={projets:"Projet",adherents:"Adhérent",paiements:"Paiement",cheques:"Chèque",factures:"Facture",phases:"Phase",journal:"Journal",documents:"Document"};
+var AUDIT_F={nom:"nom",lot:"lot",tel:"téléphone",surface:"surface",prixM2:"prix/m²",prix:"prix",avance:"avance",dejaPaye:"déjà payé",montant:"montant",paye:"payé",date:"date",mode:"mode",reference:"référence",banque:"banque",statut:"statut",numero:"n°",fournisseur:"fournisseur",poste:"poste",note:"note",section:"partie",montantT60:"tranche 60 %",pct:"avancement",valP:"validation Président",valT:"validation Trésorier",adherentId:"adhérent"};
+function auditLabel(col,d){
+  d=d||{};var ad=col==="paiements"?state.adherents.find(function(a){return a.id===d.adherentId}):null;
+  if(col==="paiements")return dh(d.montant)+(ad?" · "+(ad.nom||"lot "+ad.lot)+(ad.lot?" ("+ad.lot+")":""):"")+(d.reference?" · N° "+d.reference:"");
+  if(col==="adherents")return (d.nom||"Lot disponible")+(d.lot?" · "+d.lot:"");
+  if(col==="cheques")return "N° "+(d.numero||"")+" · "+dh(d.montant)+(d.tiers?" · "+d.tiers:"");
+  if(col==="factures")return (d.fournisseur||"")+" · "+dh(d.montant);
+  return d.nom||d.note||"";
+}
+function auditDiff(old,d){
+  if(!old||!d)return "";var out=[];
+  Object.keys(AUDIT_F).forEach(function(k){var a=old[k],b=d[k];if(a===undefined&&b===undefined)return;if(String(a==null?"":a)===String(b==null?"":b))return;
+    if(k==="adherentId"){var A=state.adherents.find(function(x){return x.id===a}),B=state.adherents.find(function(x){return x.id===b});a=A?A.lot:a;b=B?B.lot:b}
+    out.push(AUDIT_F[k]+" : "+(a===undefined||a===""||a===null?"—":a)+" → "+(b===undefined||b===""||b===null?"—":b))});
+  return out.slice(0,6).join(" · ");
+}
+function auditWrite(action,col,label,details,proj){
+  if(auditOff)return;
+  var e={at:new Date().toISOString(),by:ACCOUNT&&ACCOUNT.email?ACCOUNT.email():"",action:action,col:col,label:label||"",details:details||"",proj:proj||""};
+  saveRaw("historique",newId("historique"),e).catch(function(){});
+}
+var saveRaw=save,removeRaw=remove;
+save=function(col,id,data){
+  var old=AUDIT_SKIP[col]?null:(state[col]||[]).find(function(x){return x.id===id});
+  return saveRaw(col,id,data).then(function(r){if(!AUDIT_SKIP[col]){var df=auditDiff(old,data);if(!old||df)auditWrite(old?"Modification":"Ajout",col,auditLabel(col,data),df,data&&data.projet)}return r});
+};
+remove=function(col,id){
+  var old=AUDIT_SKIP[col]?null:(state[col]||[]).find(function(x){return x.id===id});
+  return removeRaw(col,id).then(function(r){if(!AUDIT_SKIP[col]&&old)auditWrite("Suppression",col,auditLabel(col,old),"",old.projet);return r});
+};
+function histHTML(){
+  var l=(state.historique||[]).slice().sort(function(a,b){return String(b.at||"").localeCompare(String(a.at||""))}).slice(0,40);
+  if(!l.length)return '<p class="s" style="margin:0">Aucune modification enregistrée pour le moment.</p>';
+  return '<div class="stack">'+l.map(function(e){var p=state.projets.find(function(x){return x.id===e.proj});
+    return '<div class="hist"><div class="line"><span class="t">'+esc(e.action)+' · '+esc(COL_LAB[e.col]||e.col||"")+'</span><span class="s num">'+esc(fdate(String(e.at||"").slice(0,10))+" "+String(e.at||"").slice(11,16))+'</span></div><div class="s">'+esc([e.label,p?p.nom:""].filter(Boolean).join(" · "))+'</div>'+(e.details?'<div class="s" style="color:var(--blue-ink)">'+esc(e.details)+'</div>':'')+'<div class="s" style="font-size:11px">par '+esc(e.by||"—")+'</div></div>'}).join("")+'</div>';
 }
 function remember(){try{localStorage.setItem("amicale-albaraka-ui",JSON.stringify({projet:ui.projet,section:ui.section}))}catch(e){}}
 
@@ -1694,7 +1735,7 @@ async function partsConvert(k,btn){
 async function runImport(btn){
   var st=impState,p=P();if(!st||!p||st.busy)return;
   var items=impSelected(),done=0,errEl=$("#imp-err");
-  st.busy=true;btn.disabled=true;btn.textContent="Préparation…";
+  st.busy=true;btn.disabled=true;btn.textContent="Préparation…";auditOff=true;
   try{
     var modelId=null;
     try{modelId=await modelStore(st.fileObj)}catch(e){modelId=null}
@@ -1713,9 +1754,10 @@ async function runImport(btn){
       }else{d.createdAt=new Date().toISOString();await save("adherents",newId("adherents"),d)}
       done++;btn.textContent="Import… "+done+"/"+items.length;
     }
+    auditOff=false;auditWrite("Import Excel","adherents",done+" lots · "+st.file,"",p.id);
     closeDetail();notice("");renderAll();
     notice(done+" lots importés dans "+p.nom+"."+(modelId?" Le bouton Excel des adhérents rendra votre fichier mis à jour.":""));
-  }catch(e){errEl.textContent=errMsg(e)+" ("+done+" lots déjà importés : relancez l'import, ils seront mis à jour sans doublon.)";btn.disabled=false;st.busy=false;btn.textContent="Reprendre l'import"}
+  }catch(e){auditOff=false;if(done)auditWrite("Import Excel (interrompu)","adherents",done+" lots · "+st.file,"",p.id);errEl.textContent=errMsg(e)+" ("+done+" lots déjà importés : relancez l'import, ils seront mis à jour sans doublon.)";btn.disabled=false;st.busy=false;btn.textContent="Reprendre l'import"}
 }
 /* Rend le fichier Excel d'origine, avec les noms, prix et paiements à jour */
 /* ---- insertion d'une ligne dans le fichier d'origine, en gardant formules, tableaux et fusions ---- */
@@ -2198,6 +2240,7 @@ function dashHTML(){
       +'</div><p class="err" id="pw-err" role="alert"></p><p class="s" id="pw-ok" role="status" style="color:var(--good);font-weight:700;margin:10px 0 0"></p><div class="actions"><span class="sp"></span><button type="submit" class="btn" id="pw-btn">Changer le mot de passe</button></div></form>';
   }
   if(ACCOUNT&&ACCOUNT.backupDump){
+    h+='<h3>Historique des modifications</h3><div class="card">'+histHTML()+'</div>';
     h+='<h3>Sauvegarde</h3><div class="card" id="dash-bk"><p class="s" style="margin:0 0 8px">Les données sont gardées sur le serveur, pas sur le téléphone. Gardez en plus une copie complète (avec les photos des chèques) dans votre Drive : elle permet de rétablir ce qui aurait été supprimé par erreur.</p>'
       +'<div id="bk-auto" class="s">Sauvegarde automatique : chargement…</div>'
       +'<input type="file" id="bk-file" accept=".json,.enc,application/json,application/octet-stream" hidden>'
@@ -2387,6 +2430,8 @@ function openSheet(col,id,adh){
     }else h+='<span>L\'ajout de fichiers n\'est pas disponible dans cette vue.</span>';
     h+='</div>';
   }
+  if(col==="paiements")h+=payExtrasHTML(item,ctx);
+  if((col==="paiements"||col==="cheques")&&GEM&&assets)h+='<div class="full"><button type="button" class="btn ghost" data-a="ocr" style="width:100%">✨ Lire la photo du chèque (remplit les cases)</button><p class="s" id="ocr-msg" style="margin:6px 0 0" aria-live="polite"></p></div>';
   $("#form-fields").innerHTML=h;
   if(col==="adherents")adhFormAdjust();
   $("#form-err").textContent="";
@@ -2461,6 +2506,7 @@ async function submitForm(e){
   data.createdAt=old&&old.createdAt||new Date().toISOString();
   var fi=form.elements.file,file=fi&&fi.files&&fi.files[0],rm=form.elements.rm&&form.elements.rm.checked,toDelete=null;
   if(file&&!FILE_TYPES[file.type]){err.textContent="Format non accepté. Utilisez un PDF, JPG ou PNG.";return}
+  var px=null;if(col==="paiements"){px=payPrepare(data,old,err);if(!px)return}
   var btn=$("#btn-save");btn.disabled=true;btn.textContent="Enregistrement…";
   try{
     if(sc.file){
@@ -2474,6 +2520,7 @@ async function submitForm(e){
     }
     var id=old?old.id:newId(col);
     await save(col,id,data);
+    if(px)await payAfter(id,data,px);
 
     if(toDelete&&assets)assets.delete(toDelete).catch(function(){});
     if(col==="projets"&&!old){ui.projet=id;ui.section="";remember()}
@@ -2481,6 +2528,95 @@ async function submitForm(e){
   }catch(ex){
     err.textContent=errMsg(ex);btn.disabled=false;btn.textContent="Enregistrer";
   }
+}
+/* ---------- paiement : lien avec la page Chèques, déplacer ou répartir sur un autre lot ---------- */
+function adhOptsOf(pid,cur){return state.adherents.filter(function(a){return a.projet===pid&&!isFree(a)}).sort(lotSort).map(function(a){return [a.id,(a.lot?a.lot+" · ":"")+a.nom+(a.section?" ("+a.section+")":"")]})}
+function payExtrasHTML(item,ctx){
+  var h='<label class="check full" for="fld-addchq"><input id="fld-addchq" type="checkbox"'+(!item||item.chequeId?" checked":"")+'>Paiement par chèque : l\'ajouter aussi dans la page Chèques</label>';
+  if(item){
+    var o=adhOptsOf(ctx.projet);
+    h+='<details class="full pay-more"><summary>Déplacer ou répartir ce paiement</summary><div class="fields" style="margin-top:8px">'
+      +'<label class="full" for="fld-moveto">Mettre ce paiement sur<select id="fld-moveto">'+opts(o,item.adherentId)+'</select></label>'
+      +'<label for="fld-splitamt">Ou répartir : montant à mettre sur un autre lot (DH)<input id="fld-splitamt" type="number" inputmode="decimal" min="0" step="any"></label>'
+      +'<label for="fld-splitto">Autre lot<select id="fld-splitto">'+opts(o.filter(function(x){return x[0]!==item.adherentId}),"")+'</select></label></div></details>';
+  }
+  return h;
+}
+/* avant l'enregistrement : prépare le déplacement / la répartition et le chèque lié */
+function payPrepare(data,old,err){
+  var mv=$("#fld-moveto"),sa=$("#fld-splitamt"),st=$("#fld-splitto"),ac=$("#fld-addchq");
+  var x={total:n(data.montant),split:0,splitTo:"",chq:!!(ac&&ac.checked)&&data.mode==="Chèque"&&!!String(data.reference||"").trim()};
+  if(mv&&mv.value&&mv.value!==data.adherentId)data.adherentId=mv.value;
+  var k=sa?parseFloat(String(sa.value||"").replace(",",".")):0;
+  if(k>0){
+    if(!(k<n(data.montant))){err.textContent="Le montant à répartir doit être plus petit que le montant du paiement.";return null}
+    if(!st||!st.value||st.value===data.adherentId){err.textContent="Choisissez l'autre lot qui reçoit une partie du paiement.";return null}
+    x.split=Math.round(k*100)/100;x.splitTo=st.value;data.montant=Math.round((n(data.montant)-x.split)*100)/100;
+  }
+  if(x.chq){
+    var ex=old&&old.chequeId&&state.cheques.find(function(c){return c.id===old.chequeId});
+    if(!ex)ex=state.cheques.find(function(c){return c.projet===data.projet&&String(c.numero||"").trim()===String(data.reference).trim()&&(c.sens||"recu")==="recu"});
+    x.chqId=ex?ex.id:newId("cheques");x.chqOld=ex||null;data.chequeId=x.chqId;
+  }else if(old&&old.chequeId&&!(($("#fld-addchq")||{}).checked))data.chequeId="";
+  return x;
+}
+async function payAfter(id,data,x){
+  var ad=state.adherents.find(function(a){return a.id===data.adherentId});
+  if(x.split){
+    var ad2=state.adherents.find(function(a){return a.id===x.splitTo}),pid=newId("paiements");
+    await save("paiements",pid,{adherentId:x.splitTo,projet:data.projet,date:data.date,montant:x.split,tranche:0,mode:data.mode||"",reference:data.reference||"",banque:data.banque||"",
+      note:"Réparti depuis "+(ad?(ad.lot||"")+" "+(ad.nom||""):"un autre lot")+(data.note?" · "+data.note:""),chequeId:data.chequeId||"",createdAt:new Date().toISOString()});
+  }
+  if(x.chq){
+    var c=x.chqOld||{},others=state.paiements.filter(function(p){return p.chequeId===x.chqId&&p.id!==id&&!(x.split&&p.adherentId===x.splitTo&&p.montant===x.split)});
+    var tot=n(data.montant)+x.split+others.reduce(function(t,p){return t+n(p.montant)},0);
+    var d={};Object.keys(c).forEach(function(k){if(k!=="id")d[k]=c[k]});
+    Object.assign(d,{projet:data.projet,sens:"recu",numero:String(data.reference).trim(),montant:tot,banque:data.banque||c.banque||"",date:c.date||data.date||"",
+      tiers:c.tiers||(ad?(ad.nom||"")+(ad.lot?" · "+ad.lot:""):""),statut:c.statut||"attente",section:c.section!=null?c.section:(ad&&ad.section||""),note:c.note||"Paiement d'adhérent (ajouté depuis la fiche)",createdAt:c.createdAt||new Date().toISOString()});
+    await save("cheques",x.chqId,d);
+  }
+}
+/* ---------- lecture de la photo du chèque par l'IA (Gemini) : remplit montant, n°, banque, date, tireur ---------- */
+function imgToB64(file,max){
+  return new Promise(function(res){
+    var fr=function(){var r=new FileReader();r.onload=function(){res({b64:String(r.result).split(",")[1],type:file.type||"image/jpeg"})};r.onerror=function(){res(null)};r.readAsDataURL(file)};
+    try{
+      var url=URL.createObjectURL(file),im=new Image();
+      im.onload=function(){try{var k=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);
+        c.getContext("2d").drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(url);res({b64:c.toDataURL("image/jpeg",0.85).split(",")[1],type:"image/jpeg"})}catch(e){fr()}};
+      im.onerror=function(){fr()};im.src=url;setTimeout(function(){if(!im.complete)fr()},4000);
+    }catch(e){fr()}
+  });
+}
+var OCR_PROMPT="Tu lis la photo d'un chèque marocain. Réponds uniquement avec un objet JSON : {\"montant\": nombre en dirhams (lis le montant en chiffres et vérifie-le avec le montant en lettres), \"numero\": numéro du chèque (chiffres imprimés après N°), \"banque\": nom de la banque, \"date\": date écrite sur le chèque au format AAAA-MM-JJ, \"tireur\": nom de la personne ou société qui signe le chèque (titulaire du compte)}. Mets null si une information est illisible.";
+async function chqOcr(btn){
+  var f=$("#fld-file"),file=f&&f.files&&f.files[0],msg=$("#ocr-msg"),col=sheet&&sheet.col;
+  if(!file){msg.textContent="Choisissez d'abord la photo du chèque dans la case « photo » ci-dessus, puis appuyez de nouveau ici.";return}
+  if(!/^image\//.test(file.type||"image/")){msg.textContent="La lecture marche avec une photo (JPG ou PNG), pas avec un PDF.";return}
+  btn.disabled=true;msg.textContent="Lecture du chèque…";
+  try{
+    var img=await imgToB64(file,1600);if(!img)throw new Error("image");
+    if(GEM.ensureAppCheck)await GEM.ensureAppCheck();
+    var ai=GEM.getAI(GEM.app,{backend:new GEM.GoogleAIBackend()}),j=null,last=null;
+    for(var k=0;k<AI_MODELS.length&&!j;k++){
+      var name=AI_MODELS[(AI_GOOD+k)%AI_MODELS.length];
+      try{
+        var model=GEM.getGenerativeModel(ai,{model:name,generationConfig:{temperature:0,responseMimeType:"application/json"}});
+        var r=await model.generateContent([{text:OCR_PROMPT},{inlineData:{mimeType:img.type,data:img.b64}}]);
+        var t=String(r.response.text()||"").replace(/^```(json)?|```$/g,"").trim();j=JSON.parse(t.slice(t.indexOf("{"),t.lastIndexOf("}")+1));
+      }catch(e){last=e}
+    }
+    if(!j)throw last||new Error("vide");
+    var set=function(id,v){var e=$("#"+id);if(e&&v!=null&&v!==""){e.value=v;return 1}return 0},got=[];
+    var m=numOf(j.montant);if(m>0&&set("fld-montant",Math.round(m*100)/100))got.push("montant "+dh(m));
+    if(set(col==="cheques"?"fld-numero":"fld-reference",j.numero?String(j.numero).replace(/\s/g,""):""))got.push("n° "+j.numero);
+    if(set("fld-banque",j.banque))got.push(j.banque);
+    if(j.date&&/^\d{4}-\d{2}-\d{2}$/.test(j.date)&&set("fld-date",j.date))got.push("date "+fdate(j.date));
+    if(col==="paiements"){var md=$("#fld-mode");if(md)md.value="Chèque";if(j.tireur){var nt=$("#fld-note");if(nt&&nt.value.indexOf(j.tireur)<0)nt.value=(nt.value?nt.value+" · ":"")+"Tireur : "+j.tireur}}
+    else if(j.tireur&&set("fld-tiers",j.tireur))got.push(j.tireur);
+    msg.textContent=got.length?"Lu : "+got.join(" · ")+". Vérifiez les cases, puis « Enregistrer ».":"Rien de lisible sur cette photo. Remplissez les cases à la main.";
+  }catch(e){msg.textContent="Lecture impossible pour le moment ("+String(e&&e.message||e).slice(0,80)+"). Remplissez les cases à la main."}
+  btn.disabled=false;
 }
 async function deleteCurrent(){
   if(!sheet||!sheet.item)return;
@@ -2569,6 +2705,7 @@ document.addEventListener("click",function(e){
   else if(a==="close-detail")closeDetail();
   else if(a==="close")closeSheet();
   else if(a==="delete")deleteCurrent();
+  else if(a==="ocr")chqOcr(el);
   else if(a==="sel-start")selStart();
   else if(a==="sel-cancel")selStop();
   else if(a==="sel-all")selAll();
