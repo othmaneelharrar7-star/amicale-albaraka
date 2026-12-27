@@ -6,7 +6,7 @@
 <title>Amicale Albaraka – Gestion</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@200;300;400;500;600;700;800&family=Doto:wght@600;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@200;300;400;500;600;700;800&family=Aref+Ruqaa:wght@400;700&family=Doto:wght@600;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
 <style>
 :root{
   color-scheme:light;
@@ -589,6 +589,15 @@ header .pcard-add{background:transparent!important;border:0!important;color:#E05
 header .pcard-add .pc-plus{display:none}
 header .pcard[aria-pressed="true"]{background:transparent!important;box-shadow:none!important}
 header .pcard-add::before{content:"+ "}
+/* ===== Touche de calligraphie arabe (Aref Ruqaa) ===== */
+header{position:sticky;overflow:hidden}
+header::after{content:"البركة";position:absolute;right:-6px;top:-18px;font-family:"Aref Ruqaa","Amiri","Noto Naskh Arabic",serif;font-weight:700;font-size:104px;line-height:1;color:rgba(224,89,42,.09);pointer-events:none;z-index:0;direction:rtl}
+header>.wrap{position:relative;z-index:1}
+#title{display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+#title::after{content:attr(data-ar);font-family:"Aref Ruqaa","Amiri","Noto Naskh Arabic",serif;font-weight:700;font-size:24px;letter-spacing:0;color:#E0592A;direction:rtl;line-height:1}
+header .brand>div::before{content:"ودادية البركة";display:block;font-family:"Aref Ruqaa","Amiri","Noto Naskh Arabic",serif;font-weight:700;font-size:16px;color:#1F2A44;direction:rtl;text-align:left;line-height:1.1;margin-bottom:2px}
+header .brand{flex-direction:row!important;align-items:flex-end!important;gap:12px!important}
+header .logo{align-self:flex-start}
 </style>
 </head>
 <body>
@@ -699,6 +708,7 @@ header .pcard-add::before{content:"+ "}
 "use strict";
 var COLS=["projets","adherents","paiements","cheques","factures","phases","journal","documents","historique"];
 var VIEWS={adherents:"Adhérents",cheques:"Chèques",depenses:"Dépenses",travaux:"Travaux",documents:"Documents"};
+var VIEWS_AR={adherents:"المنخرطون",cheques:"الشيكات",depenses:"المصاريف",travaux:"الأشغال",documents:"الوثائق"};
 var MODES=["Chèque","Virement","Espèces"];
 var POSTES=["Terrain","Études et honoraires","Gros œuvre","Second œuvre","Électricité","Plomberie","Menuiserie","Peinture et finitions","Aluminium","Carrelage (pose)","Fourniture carrelage","Pierre et marbre","Plaquiste (plâtre, faux plafond)","Climatisation","VRD et piscine","Frais administratifs","Divers"];
 var POSTES_TRAVAUX=["Gros œuvre","Second œuvre","Électricité","Plomberie","Menuiserie","Peinture et finitions","Aluminium","Carrelage (pose)","Fourniture carrelage","Pierre et marbre","Plaquiste (plâtre, faux plafond)","Climatisation","VRD et piscine"];
@@ -1007,7 +1017,7 @@ function renderChrome(){
   h+='<button type="button" class="pill-btn add pcard-add" data-a="new" data-col="projets"><span class="pc-plus" aria-hidden="true">+</span>Projet</button>';
   $("#pills").innerHTML=h;
   $("#btn-proj").hidden=!p;$("#btn-xl-all").hidden=!list.length;
-  $("#title").textContent=VIEWS[ui.view];
+  $("#title").textContent=VIEWS[ui.view];$("#title").setAttribute("data-ar",VIEWS_AR[ui.view]||"");
   var cr=$("#crumb");if(cr)cr.textContent=(ui.view==="documents"&&ui.scope==="asso")?"Association":[p?p.nom:"Amicale Albaraka",p&&sections(p).length?(ui.section||"Tout"):""].filter(Boolean).join(" › ");
   var s=sections(p),g="";
   if(s.length&&ui.section&&s.indexOf(ui.section)<0)ui.section="";
