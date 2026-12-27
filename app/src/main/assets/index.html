@@ -574,31 +574,23 @@ main.wrap::after{content:"";display:block;height:min(300px,78vw);margin:8px -16p
 .palier.ok{background:#EEF7F0!important}
 .notice{background:#FBE4D8!important}
 
-/* ===== En-tête « tableau de bord » : grand titre, cartes de projet défilantes avec progression ===== */
-header{background:linear-gradient(180deg,rgba(250,245,236,.96) 70%,rgba(250,245,236,.78))!important;border:0!important;box-shadow:0 10px 24px -18px rgba(31,42,68,.35)!important;-webkit-backdrop-filter:blur(16px)!important;backdrop-filter:blur(16px)!important}
-header .top{padding:12px 16px 4px!important;align-items:flex-start!important}
-header .brand{align-items:center;gap:12px}
-header .logo{height:40px!important;width:40px!important;object-fit:contain;padding:3px;border-radius:50%!important;background:#fff!important;border:0!important;box-shadow:0 4px 12px rgba(31,42,68,.14)!important}
-#crumb{display:inline-block;color:#E0592A!important;font-size:11px!important;font-weight:700!important;letter-spacing:.08em;text-transform:uppercase;margin-bottom:1px}
-header .brand h1,#title{color:#1F2A44!important;font-size:32px!important;font-weight:600!important;letter-spacing:-.035em!important;line-height:1.05}
-header .menu-btn,#btn-dash{width:46px;height:46px;min-height:46px;padding:0!important;justify-content:center;border-radius:50%!important;background:#1F2A44!important;border:0!important;color:#fff!important;box-shadow:0 8px 18px rgba(31,42,68,.25)!important;font-size:0!important;gap:0!important}
-header .menu-btn svg,#btn-dash svg{stroke:#fff!important;width:20px;height:20px}
-header .pills{padding:10px 16px 14px!important;gap:10px!important;scroll-snap-type:x mandatory}
-header .pcard{flex:none;scroll-snap-align:start;display:grid!important;grid-template-columns:1fr;gap:5px;align-content:start;text-align:left;width:150px;min-height:92px;padding:12px 14px!important;border-radius:20px!important;background:#fff!important;border:1px solid rgba(31,42,68,.08)!important;color:#1F2A44!important;box-shadow:0 6px 16px rgba(31,42,68,.06)!important}
-header .pcard .pc-n{font-weight:700;font-size:15px;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-header .pcard .pc-s{font-size:12px;color:#6E6A66}
-header .pcard .pc-s b{font-size:13px;color:#1F2A44}
-header .pcard .pc-b{display:block;height:5px;border-radius:9px;background:rgba(31,42,68,.08);overflow:hidden}
-header .pcard .pc-b i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#EE7440,#D94E1F)}
-header .pcard .pc-c{font-size:11px;color:#8A857F}
-header .pcard[aria-pressed="true"]{background:radial-gradient(140px 90px at 100% 0%,rgba(238,116,64,.55),rgba(238,116,64,0) 70%),linear-gradient(150deg,#2A3A66,#1F2A44 60%,#141C30)!important;border-color:transparent!important;color:#fff!important;box-shadow:0 12px 26px rgba(31,42,68,.30)!important}
-header .pcard[aria-pressed="true"] .pc-s,header .pcard[aria-pressed="true"] .pc-c{color:rgba(255,255,255,.7)}
-header .pcard[aria-pressed="true"] .pc-s b{color:#fff}
-header .pcard[aria-pressed="true"] .pc-b{background:rgba(255,255,255,.18)}
-header .pcard-add{flex:none;display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:92px;min-height:92px;border-radius:20px!important;background:transparent!important;border:1.5px dashed rgba(224,89,42,.55)!important;color:#E0592A!important;font-weight:700}
-header .pcard,header .pcard-add{height:auto!important;line-height:1.25!important;overflow:visible!important;white-space:normal!important}
-header .pills{scroll-padding-left:16px;scroll-padding-right:16px}
-header .pcard-add .pc-plus{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:#FBE4D8;font-size:20px;line-height:1}
+/* ===== En-tête : grand titre épuré, projets en onglets soulignés (choisi par le bureau) ===== */
+header{background:rgba(250,245,236,.9)!important;border:0!important;border-bottom:1px solid rgba(31,42,68,.08)!important;box-shadow:none!important;-webkit-backdrop-filter:blur(16px)!important;backdrop-filter:blur(16px)!important}
+header .top{padding:10px 16px 0!important}
+header .brand{flex-direction:column;align-items:flex-start!important;gap:8px!important}
+header .logo{height:34px!important;width:34px!important;object-fit:contain;padding:2px;border-radius:10px!important;background:#fff!important;border:0!important;box-shadow:0 2px 8px rgba(31,42,68,.12)!important}
+#crumb{color:#8A857F!important;font-size:12px!important;font-weight:600!important;letter-spacing:0;text-transform:none}
+header .brand h1,#title{color:#1F2A44!important;font-size:36px!important;font-weight:700!important;letter-spacing:-.04em!important;line-height:1}
+header .menu-btn,#btn-dash{background:transparent!important;border:1px solid rgba(31,42,68,.15)!important;color:#1F2A44!important;border-radius:99px!important;box-shadow:none!important}
+header .pills{padding:12px 16px 0!important;gap:22px!important}
+header .pcard{flex:none;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;padding:8px 0 12px!important;min-height:0!important;width:auto!important;color:#8A857F!important;font-weight:600;font-size:15px;position:relative;display:inline-flex!important;align-items:baseline;gap:6px}
+header .pcard .pc-s,header .pcard .pc-b,header .pcard .pc-c{display:none}
+header .pcard[aria-pressed="true"]{color:#1F2A44!important}
+header .pcard[aria-pressed="true"]::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;border-radius:3px 3px 0 0;background:#E0592A}
+header .pcard-add{background:transparent!important;border:0!important;color:#E0592A!important;padding:8px 0 12px!important;min-height:0!important;font-weight:700}
+header .pcard-add .pc-plus{display:none}
+header .pcard[aria-pressed="true"]{background:transparent!important;box-shadow:none!important}
+header .pcard-add::before{content:"+ "}
 </style>
 </head>
 <body class="locked">
