@@ -551,7 +551,7 @@ header{background:rgba(250,245,236,.72)!important;-webkit-backdrop-filter:blur(1
 input,select,textarea{background:rgba(255,255,255,.85)!important;border-color:var(--edge-2)!important;color:var(--ink)!important}
 input:focus,select:focus,textarea:focus{border-color:var(--coral)!important;box-shadow:0 0 0 3px rgba(224,89,42,.15)!important}
 /* connexion : sable clair + zellige en haut à droite */
-#login.login-cover{background:var(--harf) no-repeat center top/cover,#FFFDF9!important}
+#login.login-cover{background:linear-gradient(rgba(250,245,236,.62),rgba(250,245,236,.62)),var(--harf) no-repeat center top/cover,#FFFDF9!important}
 #login.login-cover::before{display:none!important}
 #login-form{background:rgba(255,255,255,.78)!important;border:1px solid rgba(255,255,255,.95)!important;box-shadow:0 20px 50px rgba(31,42,68,.15)!important;-webkit-backdrop-filter:blur(18px)!important;backdrop-filter:blur(18px)!important}
 #login-form h1,#login-form label{color:var(--ink)!important;text-shadow:none!important}
@@ -566,8 +566,8 @@ input:focus,select:focus,textarea:focus{border-color:var(--coral)!important;box-
 /* zellige seulement dans les zones vides : plus de coin fixe sous les données */
 body::before{display:none!important}
 .sheet::after{display:none!important}
-main.wrap::after{content:"";display:block;height:min(460px,118vw);margin:8px -16px -110px;pointer-events:none;background:var(--harf) no-repeat center bottom/100% auto;-webkit-mask-image:linear-gradient(180deg,transparent,#000 30%);mask-image:linear-gradient(180deg,transparent,#000 30%)}
-.sheet>:last-child::after{content:"";display:block;height:240px;margin:10px -16px -20px;pointer-events:none;background:var(--harf) no-repeat center bottom/100% auto;-webkit-mask-image:linear-gradient(180deg,transparent,#000 35%);mask-image:linear-gradient(180deg,transparent,#000 35%)}
+main.wrap::after{content:"";display:block;height:min(460px,118vw);margin:8px -16px -110px;pointer-events:none;opacity:.42;filter:saturate(.7);background:var(--harf) no-repeat center bottom/100% auto;-webkit-mask-image:linear-gradient(180deg,transparent,#000 30%);mask-image:linear-gradient(180deg,transparent,#000 30%)}
+.sheet>:last-child::after{content:"";display:block;height:240px;margin:10px -16px -20px;pointer-events:none;opacity:.42;filter:saturate(.7);background:var(--harf) no-repeat center bottom/100% auto;-webkit-mask-image:linear-gradient(180deg,transparent,#000 35%);mask-image:linear-gradient(180deg,transparent,#000 35%)}
 /* cartes et titres opaques : les données se lisent toujours sur un fond uni */
 .card,.empty,.kpi,.palier,.short,.backup{background:#FFFDF9!important}
 .card.free{background:#FBF7F0!important}
