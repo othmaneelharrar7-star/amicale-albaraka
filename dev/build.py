@@ -5,8 +5,9 @@ D=os.path.dirname(os.path.abspath(__file__));ROOT=os.path.dirname(D)
 src=open(os.path.join(D,'src.html'),encoding='utf-8').read()
 logo=open(os.path.join(D,'logo.b64')).read().strip()
 cover=open(os.path.join(D,'cover.b64')).read().strip()  # image par défaut du bandeau (rendu d'un projet)
+harf=open(os.path.join(D,'harf.b64')).read().strip()  # motif de lettres arabes (zones vides), image fournie par le bureau
 os.makedirs(os.path.join(D,'out'),exist_ok=True)
-open(os.path.join(D,'out','web.html'),'w',encoding='utf-8').write(src.replace('__LOGO__',logo).replace('__COVER__',cover))
+open(os.path.join(D,'out','web.html'),'w',encoding='utf-8').write(src.replace('__LOGO__',logo).replace('__COVER__',cover).replace('__HARF__',harf))
 s=src
 def rep(a,b,c=1):
     global s
@@ -256,7 +257,7 @@ function start(){
 ''')
 rep('var XLSX_SRC="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.min.js";','var XLSX_SRC="./xlsx.min.js";')
 rep('var EXCELJS_SRC="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js";','var EXCELJS_SRC="./exceljs.min.js";')
-out=s.replace('__LOGO__',logo).replace('__COVER__',cover)
+out=s.replace('__LOGO__',logo).replace('__COVER__',cover).replace('__HARF__',harf)
 dest=sys.argv[1] if len(sys.argv)>1 else os.path.join(ROOT,'app','src','main','assets','index.html')
 open(dest,'w',encoding='utf-8').write(out)
 print('Android :',dest,len(out),'octets ; web : dev/out/web.html')
