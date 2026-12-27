@@ -69,7 +69,7 @@ async function fill(vals){for(const k in vals){const el=$('#form').elements[k];i
   click($('#btn-dash'));await sleep(40);console.log('mcp url:',$('#mcp-url')&&$('#mcp-url').value);click(d.querySelector('#dash [data-a=mcp-copy]'));await sleep(20);console.log('copy msg:',$('#mcp-msg').textContent);
   click(d.querySelector('#dash [data-a=dash-close]'));
 
-  click([...d.querySelectorAll('#pills button')].find(b=>b.textContent==="Sid El Abed"));await sleep(30);
+  click([...d.querySelectorAll('#pills button')].find(b=>(b.querySelector('.pc-n')||b).textContent==="Sid El Abed"));await sleep(30);
   const buf=fs.readFileSync(path.join(OUT,'exemple.xlsx'));
   const file=new w.File([buf],'exemple.xlsx');
   if(!file.arrayBuffer)file.arrayBuffer=async()=>buf.buffer.slice(buf.byteOffset,buf.byteOffset+buf.length);
@@ -123,13 +123,13 @@ async function fill(vals){for(const k in vals){const el=$('#form').elements[k];i
   console.log('detail has bank:',/CHQ55 · CIH/.test($('#detail-body').textContent));
   click(d.querySelector('[data-a=close-detail]'));await sleep(20);
   // casino form
-  click([...d.querySelectorAll('#pills button')].find(b=>b.textContent==='Casino 1'));await sleep(30);
+  click([...d.querySelectorAll('#pills button')].find(b=>(b.querySelector('.pc-n')||b).textContent==='Casino 1'));await sleep(30);
   click(d.querySelector('#view [data-a=new][data-col=adherents]'));await sleep(20);
   console.log('casino: etage hidden',$('#fld-etage').parentNode.hidden,'imm hidden',$('#fld-immeuble').parentNode.hidden,'lot label',$('#fld-lot').parentNode.firstChild.nodeValue);
   $('#form').elements.lot.value='B3';$('#form').elements.prix.value='900000';$('#form').elements.nom.value='TEST BUNG';$('#form').elements.dejaPaye.value='100000';$('#form').elements.refCheque.value='777';$('#form').elements.banque.value='BMCE';submit('#form');await sleep(60);
   console.log('casino list:',$('#list').textContent.replace(/\s+/g,' ').slice(0,80));
   // val d'or form: section toggling
-  click([...d.querySelectorAll('#pills button')].find(b=>b.textContent==="Val d'Or"));await sleep(30);
+  click([...d.querySelectorAll('#pills button')].find(b=>(b.querySelector('.pc-n')||b).textContent==="Val d'Or"));await sleep(30);
   click(d.querySelector('#view [data-a=new][data-col=adherents]'));await sleep(20);
   const se=$('#fld-section');se.value='Résidence 1';se.dispatchEvent(new w.Event('change',{bubbles:true}));console.log('valdor R1 etage hidden',$('#fld-etage').parentNode.hidden);
   se.value='Appartements';se.dispatchEvent(new w.Event('change',{bubbles:true}));console.log('valdor Appart etage hidden',$('#fld-etage').parentNode.hidden);
@@ -164,7 +164,7 @@ async function fill(vals){for(const k in vals){const el=$('#form').elements[k];i
   if(nChq()!==1||!$('#selbar').hidden)errs.push('multi delete cheques');
   // adhérents : suppression avec leurs paiements
   w.location.hash='#adherents';await sleep(50);
-  click([...d.querySelectorAll('#pills button')].find(b=>b.textContent==='Casino 1'));await sleep(30);
+  click([...d.querySelectorAll('#pills button')].find(b=>(b.querySelector('.pc-n')||b).textContent==='Casino 1'));await sleep(30);
   const bung=Object.entries(w.__store.am_adherents).find(([k,v])=>v.nom==='TEST BUNG')[0];
   w.__store.am_paiements=w.__store.am_paiements||{};
   click(d.querySelector('#view [data-a=sel-start]'));await sleep(20);
@@ -176,7 +176,7 @@ async function fill(vals){for(const k in vals){const el=$('#form').elements[k];i
     [],['Surface lotissement'],['N lot ','surface','Prix ','Total','Avance ','Adhérent','Montant payé '],[1,300,9500,2850000,1140000,'TEST UN',100000],[2,300,9500,2850000,1140000,'',''],
     ['SOUS Total',600],['LOT 2'],[1,250,9500,2375000,950000,'TEST DEUX',200000],[2,250,9500,2375000,950000,'TEST TROIS',0]];
    const wb2=X.utils.book_new();X.utils.book_append_sheet(wb2,X.utils.aoa_to_sheet(rows),'Feuil1');const b2=X.write(wb2,{type:'buffer',bookType:'xlsx'});
-   click([...d.querySelectorAll('#pills button')].find(b=>b.textContent==="Val d'Or"));await sleep(30);
+   click([...d.querySelectorAll('#pills button')].find(b=>(b.querySelector('.pc-n')||b).textContent==="Val d'Or"));await sleep(30);
    const f2=new w.File([b2],'vd.xlsx');if(!f2.arrayBuffer)f2.arrayBuffer=async()=>b2.buffer.slice(b2.byteOffset,b2.byteOffset+b2.length);
    const inp2=$('#imp-file');Object.defineProperty(inp2,'files',{value:[f2],configurable:true});inp2.dispatchEvent(new w.Event('change',{bubbles:true}));await sleep(400);
    const secs=[...d.querySelectorAll('#detail-body select[data-blk]')].map(s=>s.value);console.log('valdor import parties:',secs.join(' | '));
@@ -263,7 +263,7 @@ async function fill(vals){for(const k in vals){const el=$('#form').elements[k];i
     xml=xml.replace(/<dimension ref="[^"]*"\/>/,'<dimension ref="A1:XFD1048574"/>').replace('</sheetData>','<row r="1048574"><c r="W1048574" t="inlineStr"><is><t>x</t></is></c></row></sheetData>');
     z.file(sp,xml);b3=await z.generateAsync({type:'nodebuffer'});}
    w.location.hash='#adherents';await sleep(50);
-   click([...d.querySelectorAll('#pills button')].find(b=>b.textContent==='Casino 2'));await sleep(30);
+   click([...d.querySelectorAll('#pills button')].find(b=>(b.querySelector('.pc-n')||b).textContent==='Casino 2'));await sleep(30);
    const f3=new w.File([b3],'casino-test.xlsx');if(!f3.arrayBuffer)f3.arrayBuffer=async()=>b3.buffer.slice(b3.byteOffset,b3.byteOffset+b3.length);
    const inp3=$('#imp-file');Object.defineProperty(inp3,'files',{value:[f3],configurable:true});const t3=Date.now();inp3.dispatchEvent(new w.Event('change',{bubbles:true}));
    for(let i=0;i<100&&$('#detail').hidden;i++)await sleep(50);console.log('casino lecture',Date.now()-t3,'ms');
@@ -286,7 +286,7 @@ async function fill(vals){for(const k in vals){const el=$('#form').elements[k];i
      put('A'+R,r[0]);put('B'+R,r[1]);put('C'+R,r[2]);put('D'+R,r[1]*r[2],'B'+R+'*C'+R);put('E'+R,r[1]*r[2]*0.4,'D'+R+'*40%');put('F'+R,r[3]);put('G'+R,r[4],r[5])});
    const wb4=X.utils.book_new();X.utils.book_append_sheet(wb4,ws,'Liste');const b4=X.write(wb4,{type:'buffer',bookType:'xlsx'});
    w.location.hash='#adherents';await sleep(50);
-   click([...d.querySelectorAll('#pills button')].find(b=>b.textContent==='Casino 1'));await sleep(30);
+   click([...d.querySelectorAll('#pills button')].find(b=>(b.querySelector('.pc-n')||b).textContent==='Casino 1'));await sleep(30);
    const f4=new w.File([b4],'formules.xlsx');if(!f4.arrayBuffer)f4.arrayBuffer=async()=>b4.buffer.slice(b4.byteOffset,b4.byteOffset+b4.length);
    const inp4=$('#imp-file');Object.defineProperty(inp4,'files',{value:[f4],configurable:true});inp4.dispatchEvent(new w.Event('change',{bubbles:true}));
    for(let i=0;i<100&&$('#detail').hidden;i++)await sleep(50);click($('#imp-go'));for(let i=0;i<200&&!$('#detail').hidden;i++)await sleep(50);
@@ -309,14 +309,14 @@ async function fill(vals){for(const k in vals){const el=$('#form').elements[k];i
    click(d.querySelector('[data-a=close-detail]'));await sleep(20);
    const ws=d.querySelector('[data-a=seg]');
    w.location.hash='#adherents';await sleep(30);
-   click([...d.querySelectorAll('#pills button')].find(b=>b.textContent==="Val d'Or"));await sleep(30);
+   click([...d.querySelectorAll('#pills button')].find(b=>(b.querySelector('.pc-n')||b).textContent==="Val d'Or"));await sleep(30);
    click([...d.querySelectorAll('#seg button')].find(b=>b.textContent==='Résidence 1'));await sleep(30);
    w.__saved.length=0;click(d.querySelector('#view [data-a=xl][data-id=adherents]'));for(let i=0;i<100&&!w.__saved.length;i++)await sleep(50);
    const X=require('xlsx-js-style');const f=w.__saved.pop();const wb=X.read(Buffer.from(f.b,'base64'));const hdr=X.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1}).find(r=>r.includes('Reste à payer'))||[];
    console.log('colonnes R1:',f.n,'|',hdr.filter(x=>/Reste/.test(x)).join(' | '));if(!hdr.includes('Reste pour 60 %')||!hdr.includes('Reste pour 80 %'))errs.push('colonnes 60/80');
    click([...d.querySelectorAll('#seg button')].find(b=>b.textContent==='Tout'));await sleep(20);}
   // v3.9 : Casino 2 seulement : tranches cumulées avance → 60 % → 80 % → 100 %
-  {w.location.hash='#adherents';await sleep(30);click([...d.querySelectorAll('#pills button')].find(b=>b.textContent==='Casino 2'));await sleep(60);
+  {w.location.hash='#adherents';await sleep(30);click([...d.querySelectorAll('#pills button')].find(b=>(b.querySelector('.pc-n')||b).textContent==='Casino 2'));await sleep(60);
    const id=Object.entries(w.__store.am_adherents).find(([k,v])=>v.nom==='CASINO TEST B')[0];
    click(d.querySelector('#view [data-a=detail][data-id="'+id+'"]'));await sleep(40);
    const pal=[...d.querySelectorAll('#detail .palier small')].map(x=>x.textContent);console.log('casino 2 paliers:',pal.join(' | '));
@@ -339,7 +339,7 @@ async function fill(vals){for(const k in vals){const el=$('#form').elements[k];i
    click($('#btn-dash'));await sleep(40);const ok=/Historique des modifications/.test($('#dash-body').textContent)&&/Ajout · Paiement/.test($('#dash-body').textContent);console.log('historique affiché:',ok);if(!ok)errs.push('historique affiché');
    click(d.querySelector('#dash [data-a=dash-close]'));await sleep(20);}
   // v5.0 : lecture IA du chèque, chèque lié dans la page Chèques, répartition d'un paiement sur un autre lot
-  {w.location.hash='#adherents';await sleep(30);click([...d.querySelectorAll('#pills button')].find(b=>b.textContent==='Sid El Abed'));await sleep(40);
+  {w.location.hash='#adherents';await sleep(30);click([...d.querySelectorAll('#pills button')].find(b=>(b.querySelector('.pc-n')||b).textContent==='Sid El Abed'));await sleep(40);
    const ids=Object.entries(w.__store.am_adherents).filter(([k,v])=>v.projet==='sidelabed'&&v.nom&&d.querySelector('#view [data-a=detail][data-id="'+k+'"]')).map(x=>x[0]);
    const A=ids[0],B=ids[1];
    click(d.querySelector('#view [data-a=detail][data-id="'+A+'"]'));await sleep(30);click(d.querySelector('#detail [data-a=new][data-col=paiements]'));await sleep(20);
@@ -364,7 +364,7 @@ async function fill(vals){for(const k in vals){const el=$('#form').elements[k];i
    if(w.__store.am_paiements[pay[0]].adherentId!==B)errs.push('déplacer paiement');
    click(d.querySelector('[data-a=close-detail]'));await sleep(20);}
   // v5.0 : adhérents dont l'avance est incomplète + relance ; pastille des chèques à traiter
-  {w.location.hash='#adherents';await sleep(30);click([...d.querySelectorAll('#pills button')].find(b=>b.textContent==='Sid El Abed'));await sleep(40);
+  {w.location.hash='#adherents';await sleep(30);click([...d.querySelectorAll('#pills button')].find(b=>(b.querySelector('.pc-n')||b).textContent==='Sid El Abed'));await sleep(40);
    const fb=d.querySelector('#view [data-a=flt][data-id=retard]');console.log('filtre retard:',fb&&fb.textContent);
    click(fb);await sleep(30);const cards=d.querySelectorAll('#view #list [data-a=detail]').length/2,rel=d.querySelectorAll('#view [data-a=relance]').length;
    console.log('  cartes',cards,'| boutons relancer',rel,'|',(d.querySelector('#view .notice')||{}).textContent);
@@ -384,7 +384,7 @@ async function fill(vals){for(const k in vals){const el=$('#form').elements[k];i
    for(let R=2;R<=6;R++){put('A'+R,40+R);put('B'+R,100);put('C'+R,10000);put('D'+R,1000000,(R===5?'B4':'B'+R)+'*C'+R);put('E'+R,'ALERTE '+R);put('F'+R,100000)}
    put('A7','Total');put('F7',300000,'SUM(F2:F4)');
    const wb5=X.utils.book_new();X.utils.book_append_sheet(wb5,ws,'Liste');const b5=X.write(wb5,{type:'buffer',bookType:'xlsx'});
-   w.location.hash='#adherents';await sleep(30);click([...d.querySelectorAll('#pills button')].find(b=>b.textContent==='Casino 1'));await sleep(30);
+   w.location.hash='#adherents';await sleep(30);click([...d.querySelectorAll('#pills button')].find(b=>(b.querySelector('.pc-n')||b).textContent==='Casino 1'));await sleep(30);
    const f5=new w.File([b5],'alertes.xlsx');if(!f5.arrayBuffer)f5.arrayBuffer=async()=>b5.buffer.slice(b5.byteOffset,b5.byteOffset+b5.length);
    const inp5=$('#imp-file');Object.defineProperty(inp5,'files',{value:[f5],configurable:true});inp5.dispatchEvent(new w.Event('change',{bubbles:true}));
    for(let i=0;i<100&&$('#detail').hidden;i++)await sleep(50);

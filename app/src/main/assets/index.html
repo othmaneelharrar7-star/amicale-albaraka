@@ -574,21 +574,31 @@ main.wrap::after{content:"";display:block;height:min(300px,78vw);margin:8px -16p
 .palier.ok{background:#EEF7F0!important}
 .notice{background:#FBE4D8!important}
 
-/* ===== En-tête moderne : carte flottante bleu nuit, lueur orange, trame de points ===== */
-header{background:transparent!important;border:0!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;padding:10px 10px 4px}
-header>.wrap{position:relative;overflow:hidden;border-radius:28px;background:radial-gradient(220px 160px at 100% 0%,rgba(238,116,64,.55),rgba(238,116,64,0) 70%),radial-gradient(180px 140px at 0% 120%,rgba(90,120,210,.35),rgba(90,120,210,0) 70%),linear-gradient(150deg,#2A3A66 0%,#1F2A44 55%,#141C30 100%);box-shadow:0 16px 36px rgba(20,28,48,.28),inset 0 1px 0 rgba(255,255,255,.12)}
-header>.wrap::before{content:"";position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(rgba(255,255,255,.13) 1px,transparent 1.2px);background-size:14px 14px;-webkit-mask-image:linear-gradient(110deg,transparent 35%,#000 100%);mask-image:linear-gradient(110deg,transparent 35%,#000 100%)}
-header .top{position:relative;padding:14px 14px 10px 14px!important}
-header .logo{height:46px!important;width:46px!important;object-fit:contain;padding:4px;border-radius:15px!important;background:#fff!important;border:0!important;box-shadow:0 6px 16px rgba(0,0,0,.25)!important}
-#crumb{color:#FFB48E!important;font-size:11px!important;font-weight:700!important;letter-spacing:.08em;text-transform:uppercase}
-header .brand h1,#title{color:#fff!important;font-size:27px!important;font-weight:500!important;letter-spacing:-.03em!important;line-height:1.1}
-header .menu-btn,#btn-dash{background:rgba(255,255,255,.12)!important;border:1px solid rgba(255,255,255,.22)!important;color:#fff!important;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);min-height:44px;border-radius:99px!important;box-shadow:none!important}
-header .menu-btn svg,#btn-dash svg{stroke:#fff!important;color:#fff!important}
-header .pills{position:relative;padding:2px 14px 14px!important;gap:8px!important}
-header .pill-btn{background:rgba(255,255,255,.10)!important;border:1px solid rgba(255,255,255,.16)!important;color:rgba(255,255,255,.88)!important;min-height:38px;font-weight:600}
-header .pill-btn[aria-pressed="true"]{background:#fff!important;border-color:#fff!important;color:#1F2A44!important;box-shadow:0 6px 16px rgba(0,0,0,.25)!important;display:inline-flex;align-items:center;gap:7px}
-header .pill-btn[aria-pressed="true"]::before{content:"";width:7px;height:7px;border-radius:50%;background:#E0592A;box-shadow:0 0 0 3px rgba(224,89,42,.18)}
-header .pill-btn.add{background:transparent!important;border:1px dashed rgba(255,180,142,.7)!important;color:#FFB48E!important}
+/* ===== En-tête « tableau de bord » : grand titre, cartes de projet défilantes avec progression ===== */
+header{background:linear-gradient(180deg,rgba(250,245,236,.96) 70%,rgba(250,245,236,.78))!important;border:0!important;box-shadow:0 10px 24px -18px rgba(31,42,68,.35)!important;-webkit-backdrop-filter:blur(16px)!important;backdrop-filter:blur(16px)!important}
+header .top{padding:12px 16px 4px!important;align-items:flex-start!important}
+header .brand{align-items:center;gap:12px}
+header .logo{height:40px!important;width:40px!important;object-fit:contain;padding:3px;border-radius:50%!important;background:#fff!important;border:0!important;box-shadow:0 4px 12px rgba(31,42,68,.14)!important}
+#crumb{display:inline-block;color:#E0592A!important;font-size:11px!important;font-weight:700!important;letter-spacing:.08em;text-transform:uppercase;margin-bottom:1px}
+header .brand h1,#title{color:#1F2A44!important;font-size:32px!important;font-weight:600!important;letter-spacing:-.035em!important;line-height:1.05}
+header .menu-btn,#btn-dash{width:46px;height:46px;min-height:46px;padding:0!important;justify-content:center;border-radius:50%!important;background:#1F2A44!important;border:0!important;color:#fff!important;box-shadow:0 8px 18px rgba(31,42,68,.25)!important;font-size:0!important;gap:0!important}
+header .menu-btn svg,#btn-dash svg{stroke:#fff!important;width:20px;height:20px}
+header .pills{padding:10px 16px 14px!important;gap:10px!important;scroll-snap-type:x mandatory}
+header .pcard{flex:none;scroll-snap-align:start;display:grid!important;grid-template-columns:1fr;gap:5px;align-content:start;text-align:left;width:150px;min-height:92px;padding:12px 14px!important;border-radius:20px!important;background:#fff!important;border:1px solid rgba(31,42,68,.08)!important;color:#1F2A44!important;box-shadow:0 6px 16px rgba(31,42,68,.06)!important}
+header .pcard .pc-n{font-weight:700;font-size:15px;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header .pcard .pc-s{font-size:12px;color:#6E6A66}
+header .pcard .pc-s b{font-size:13px;color:#1F2A44}
+header .pcard .pc-b{display:block;height:5px;border-radius:9px;background:rgba(31,42,68,.08);overflow:hidden}
+header .pcard .pc-b i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#EE7440,#D94E1F)}
+header .pcard .pc-c{font-size:11px;color:#8A857F}
+header .pcard[aria-pressed="true"]{background:radial-gradient(140px 90px at 100% 0%,rgba(238,116,64,.55),rgba(238,116,64,0) 70%),linear-gradient(150deg,#2A3A66,#1F2A44 60%,#141C30)!important;border-color:transparent!important;color:#fff!important;box-shadow:0 12px 26px rgba(31,42,68,.30)!important}
+header .pcard[aria-pressed="true"] .pc-s,header .pcard[aria-pressed="true"] .pc-c{color:rgba(255,255,255,.7)}
+header .pcard[aria-pressed="true"] .pc-s b{color:#fff}
+header .pcard[aria-pressed="true"] .pc-b{background:rgba(255,255,255,.18)}
+header .pcard-add{flex:none;display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:92px;min-height:92px;border-radius:20px!important;background:transparent!important;border:1.5px dashed rgba(224,89,42,.55)!important;color:#E0592A!important;font-weight:700}
+header .pcard,header .pcard-add{height:auto!important;line-height:1.25!important;overflow:visible!important;white-space:normal!important}
+header .pills{scroll-padding-left:16px;scroll-padding-right:16px}
+header .pcard-add .pc-plus{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:#FBE4D8;font-size:20px;line-height:1}
 </style>
 </head>
 <body class="locked">
@@ -995,8 +1005,11 @@ function chqAlerts(list){var t=today();return (list||state.cheques).filter(funct
 function renderChrome(){
   var p=P(),list=projets(),h="";
   var nb=chqAlerts().length,bg=$("#chq-badge");if(bg){bg.hidden=!nb;bg.textContent=nb>99?"99+":String(nb);bg.setAttribute("aria-label",nb+" chèque(s) à traiter")}
-  list.forEach(function(x){h+='<button type="button" class="pill-btn" data-a="projet" data-id="'+esc(x.id)+'" aria-pressed="'+(p&&x.id===p.id)+'">'+esc(x.nom)+'</button>'});
-  h+='<button type="button" class="pill-btn add" data-a="new" data-col="projets">+ Projet</button>';
+  list.forEach(function(x){
+    var ad=state.adherents.filter(function(a){return a.projet===x.id&&!isFree(a)}),pay=0,tot=0;
+    ad.forEach(function(a){pay+=paidOf(a);tot+=n(a.prix)});var pc=pctOf(pay,tot);
+    h+='<button type="button" class="pill-btn pcard" data-a="projet" data-id="'+esc(x.id)+'" aria-pressed="'+(p&&x.id===p.id)+'"><span class="pc-n">'+esc(x.nom)+'</span><span class="pc-s" aria-hidden="true"><b>'+pc+' %</b> encaissé</span><span class="pc-b" aria-hidden="true"><i style="width:'+Math.min(100,pc)+'%"></i></span><span class="pc-c" aria-hidden="true">'+ad.length+' adhérent'+(ad.length>1?"s":"")+'</span></button>'});
+  h+='<button type="button" class="pill-btn add pcard-add" data-a="new" data-col="projets"><span class="pc-plus" aria-hidden="true">+</span>Projet</button>';
   $("#pills").innerHTML=h;
   $("#btn-proj").hidden=!p;$("#btn-xl-all").hidden=!list.length;
   $("#title").textContent=VIEWS[ui.view];
