@@ -34,7 +34,7 @@ Application de gestion interne du bureau de l'Amicale Albaraka (Président, Secr
 ## Modèle de données (Firestore, collections préfixées `am_`)
 
 - `projets` : `nom`, `sections` (« Appartements, Résidence 1, … »), `ordre`, `modele` (fichier Excel d'origine importé).
-- `adherents` : `projet`, `section`, `lot`, `etage`, `immeuble`, `nom` (vide = lot DISPONIBLE), `tel`, `surface`, `prixM2`, `prix`, `avance`, `dejaPaye`, `tranches`, `refCheque`, `banque`, `note`, `src` (lien vers la ligne du fichier Excel d'origine : ne jamais le perdre).
+- `adherents` : `projet`, `section`, `lot`, `etage`, `immeuble`, `nom` (vide = lot DISPONIBLE), `cin` (non envoyée à l'assistant Gemini), `tel`, `surface`, `prixM2`, `prix`, `avance`, `dejaPaye`, `tranches`, `refCheque`, `banque`, `note`, `src` (lien vers la ligne du fichier Excel d'origine : ne jamais le perdre).
 - `paiements` : `adherentId`, `projet`, `date`, `montant`, `tranche`, `mode`, `reference`, `banque`, `note`.
 - `paiements.chequeId` : chèque lié dans `cheques` (case « l'ajouter aussi dans la page Chèques » ; montant du chèque = somme des paiements liés, utile quand un chèque est réparti sur plusieurs lots). `adherents.montantT60` : montant de la tranche 60 % fixé à la main.
 - `historique` : journal des modifications (`at`, `by`, `action`, `col`, `label`, `details`, `proj` — pas `projet`). Écrit par le wrapper de `save`/`remove` (dev/src.html, coupé pendant un import : une seule ligne « Import Excel ») et par le connecteur MCP (`by: "Claude (connecteur)"`).

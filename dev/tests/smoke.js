@@ -395,6 +395,20 @@ async function fill(vals){for(const k in vals){const el=$('#form').elements[k];i
   {w.location.hash='#adherents';await sleep(30);const hc=d.querySelector('#view .hero.cover .glass-panel');console.log('bandeau photo:',!!hc,'| image par défaut',!!d.querySelector('#view .cover-bg.cover-default'),'| connexion',$('#login').classList.contains('login-cover'));
    if(!hc||!$('#login').classList.contains('login-cover'))errs.push('bandeau photo');
    click(d.querySelector('[data-a=edit-projet]'));await sleep(30);console.log('photo du projet dans le formulaire:',!!$('#fld-file'));if(!$('#fld-file'))errs.push('photo projet');click(d.querySelector('[data-a=close]'));await sleep(20);}
+  // v5.6 : CIN et téléphone dans la fiche, la recherche et l'historique ; menu « ⋯ » au-dessus de la page
+  for(const pn of ['Casino 1','Sid El Abed']){const pid=Object.entries(w.__store.am_projets).find(([i,p])=>p.nom===pn)[0],[aid]=Object.entries(w.__store.am_adherents).find(([k,v])=>v.nom&&v.projet===pid);
+   w.location.hash='#adherents';await sleep(30);click([...d.querySelectorAll('#pills button')].find(b=>(b.querySelector('.pc-n')||b).textContent===pn));await sleep(30);click(d.querySelector('#view [data-a=detail][data-id="'+aid+'"]'));await sleep(30);
+   const vide=!!d.querySelector('#detail .contact .linkbtn');click(d.querySelector('#detail .actions [data-a=edit]'));await sleep(30);
+   await fill({cin:'AB123456',tel:'06 12 34 56 78'});await sleep(30);
+   const v=w.__store.am_adherents[aid],c=d.querySelector('#detail .contact'),lien=c.querySelector('a');
+   console.log('cin / tel:',v.cin,v.tel,'|',c.textContent,'|',lien&&lien.getAttribute('href'));
+   if(!vide||v.cin!=='AB123456'||v.tel!=='06 12 34 56 78'||!/AB123456/.test(c.textContent)||!lien||lien.getAttribute('href')!=='tel:0612345678')errs.push('cin tel');
+   if(!Object.values(w.__store.am_historique).some(x=>/CIN/.test(x.details||'')))errs.push('historique cin');
+   click(d.querySelector('[data-a=close-detail]'));await sleep(20);
+   const q=$('#f-q');if(!q&&pn==='Sid El Abed')errs.push('recherche absente');if(q){q.value='ab123456';q.dispatchEvent(new w.Event('input',{bubbles:true}));await sleep(30);const r=d.querySelectorAll('#list [data-sid]').length;console.log('recherche par CIN:',r);if(r!==1)errs.push('recherche cin');q.value='';q.dispatchEvent(new w.Event('input',{bubbles:true}))}
+   const n=w.__saved.length;click(d.querySelector('#view [data-a=xl][data-id=adherents]'));for(let i=0;i<100&&w.__saved.length===n;i++)await sleep(50);
+   const s=w.__saved[w.__saved.length-1],EJ=require('exceljs'),wb=new EJ.Workbook();await wb.xlsx.load(Buffer.from(s.b,'base64'));let ok=0;wb.eachSheet(x=>x.eachRow(r=>r.eachCell(k=>{if(k.value==='AB123456'||k.value==='06 12 34 56 78')ok++})));
+   console.log('Excel avec CIN et téléphone:',w.__saved.length>n,ok);if(w.__saved.length===n||ok<2)errs.push('excel cin');}
   console.log('errors:',errs);
   if(errs.length){console.error('ÉCHEC : erreurs JavaScript');process.exitCode=1}else console.log('OK : test réussi');
   process.exit(process.exitCode||0);

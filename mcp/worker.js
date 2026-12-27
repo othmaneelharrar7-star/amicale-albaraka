@@ -104,7 +104,7 @@ function findAdh(s, a) {
   if (l.length > 1) throw new Error("Plusieurs lots correspondent, précisez la partie : " + l.map(x => x.lot + " (" + (x.section || "sans partie") + ", " + (x.nom || "disponible") + ")").join(" ; "));
   return { p, x: l[0] };
 }
-const ADH_FIELDS = { nom: "s", tel: "s", etage: "s", immeuble: "s", note: "s", banque: "s", refCheque: "s", surface: "n", prixM2: "n", prix: "n", avance: "n", dejaPaye: "n", tranches: "n", montantT60: "n" };
+const ADH_FIELDS = { nom: "s", cin: "s", tel: "s", etage: "s", immeuble: "s", note: "s", banque: "s", refCheque: "s", surface: "n", prixM2: "n", prix: "n", avance: "n", dejaPaye: "n", tranches: "n", montantT60: "n" };
 function adhData(a, old) {
   const d = {};
   for (const k in ADH_FIELDS) { if (a[k] === undefined || a[k] === null) continue; d[k] = ADH_FIELDS[k] === "n" ? numArg(a[k], k) : String(a[k]).trim(); }
@@ -152,7 +152,7 @@ const WRITE_FN = {
     const { x: y } = findAdh(s, { projet: a.projet, partie: a.partie_dest || a.partie, lot: a.deplacer_vers });
     if (y.id === x.id) throw new Error("Même lot.");
     if (!isFree(y)) throw new Error("Le lot " + y.lot + " est attribué à " + y.nom + " : libérez-le d'abord.");
-    const MOVE = ["nom", "tel", "dejaPaye", "dejaPayeParts", "tranches", "refCheque", "banque", "fileId", "fileName", "fileType", "montantT60"];
+    const MOVE = ["nom", "cin", "tel", "dejaPaye", "dejaPayeParts", "tranches", "refCheque", "banque", "fileId", "fileName", "fileType", "montantT60"];
     const to = {}, clear = {};
     MOVE.forEach(k => { const v = x[k]; to[k] = v === undefined ? (k === "dejaPaye" || k === "tranches" || k === "montantT60" ? 0 : k === "dejaPayeParts" || k === "fileId" ? null : "") : v; clear[k] = typeof to[k] === "number" ? 0 : (k === "dejaPayeParts" || k === "fileId" ? null : ""); });
     if (a.note_dest !== undefined) to.note = String(a.note_dest);
@@ -177,7 +177,7 @@ const WRITE_FN = {
     const d = adhData(a, same || {});
     if (!(d.prix || (same && same.prix))) throw new Error("Indiquez le prix total, ou le prix au m² et la surface.");
     if (same) { await fsSet(env, "adherents", same.id, d); return "✅ Lot disponible attribué : " + adhLine(s, same, d) + "\n" + changes(same, d); }
-    const id = newId(), full = Object.assign({ projet: p.id, section: sec, lot: String(a.lot).trim(), nom: "", tel: "", etage: "", immeuble: "", surface: 0, prixM2: 0, prix: 0, avance: 0, dejaPaye: 0, tranches: 0, refCheque: "", banque: "", note: "" }, d, { createdAt: nowIso() });
+    const id = newId(), full = Object.assign({ projet: p.id, section: sec, lot: String(a.lot).trim(), nom: "", cin: "", tel: "", etage: "", immeuble: "", surface: 0, prixM2: 0, prix: 0, avance: 0, dejaPaye: 0, tranches: 0, refCheque: "", banque: "", note: "" }, d, { createdAt: nowIso() });
     await fsSet(env, "adherents", id, full);
     return "✅ Adhérent ajouté : " + adhLine(s, full, d) + " · prix " + dh(full.prix) + " (id " + id + ")";
   },
@@ -288,10 +288,10 @@ const TOOLS = [
     inputSchema: { type: "object", properties: { projet: { type: "string", description: "Nom du projet, ou « association » pour les documents de l'association. Tous si absent." } } } }
 ].map(t => Object.assign(t, { annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false } }));
 const P_ADH = { projet: { type: "string", description: "Nom du projet (ex. Val d'Or)" }, partie: { type: "string", description: "Partie du projet si besoin (Appartements, Résidence 1, Résidence 2, Commerce…)" }, lot: { type: "string", description: "Appartement ou lot (ex. C15, R1-6)" } };
-const P_FIELDS = { nom: { type: "string", description: "Nom et prénom" }, tel: { type: "string" }, surface: { type: "number", description: "m²" }, prixM2: { type: "number", description: "Prix au m² (DH). Le prix total est recalculé avec la surface si « prix » n'est pas donné." }, prix: { type: "number", description: "Prix total (DH)" }, avance: { type: "number", description: "Avance exigée (DH). Si absente : 40 % du prix, recalculée quand le prix change ; donnée seule, elle recalcule le prix (avance / 40 %)." }, etage: { type: "string" }, immeuble: { type: "string" }, note: { type: "string" }, montantT60: { type: "number", description: "Montant de la tranche 60 % fixé à la main (DH), à la place de prix × 60 % ; 0 pour revenir au calcul" }, deplacer_vers: { type: "string", description: "modifier_adherent seulement : déplace l'adhérent (nom, déjà payé, paiements) vers ce lot libre ; l'ancien lot devient disponible" }, note_dest: { type: "string", description: "avec deplacer_vers : nouvelle note du lot de destination" } };
+const P_FIELDS = { nom: { type: "string", description: "Nom et prénom" }, cin: { type: "string", description: "Numéro de la carte nationale (CIN)" }, tel: { type: "string" }, surface: { type: "number", description: "m²" }, prixM2: { type: "number", description: "Prix au m² (DH). Le prix total est recalculé avec la surface si « prix » n'est pas donné." }, prix: { type: "number", description: "Prix total (DH)" }, avance: { type: "number", description: "Avance exigée (DH). Si absente : 40 % du prix, recalculée quand le prix change ; donnée seule, elle recalcule le prix (avance / 40 %)." }, etage: { type: "string" }, immeuble: { type: "string" }, note: { type: "string" }, montantT60: { type: "number", description: "Montant de la tranche 60 % fixé à la main (DH), à la place de prix × 60 % ; 0 pour revenir au calcul" }, deplacer_vers: { type: "string", description: "modifier_adherent seulement : déplace l'adhérent (nom, déjà payé, paiements) vers ce lot libre ; l'ancien lot devient disponible" }, note_dest: { type: "string", description: "avec deplacer_vers : nouvelle note du lot de destination" } };
 const WRITE_TOOLS = [
   { name: "modifier_adherent", title: "Modifier la fiche d'un adhérent",
-    description: "Modifie la fiche d'un lot existant (nom, téléphone, surface, prix au m², prix, avance exigée, note…). Seuls les champs donnés changent. Ne pas utiliser pour un paiement : utiliser ajouter_paiement.",
+    description: "Modifie la fiche d'un lot existant (nom, CIN, téléphone, surface, prix au m², prix, avance exigée, note…). Seuls les champs donnés changent. Ne pas utiliser pour un paiement : utiliser ajouter_paiement.",
     inputSchema: { type: "object", properties: Object.assign({}, P_ADH, P_FIELDS), required: ["projet", "lot"] }, annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false } },
   { name: "ajouter_adherent", title: "Ajouter un adhérent ou un lot",
     description: "Ajoute un nouveau lot avec son adhérent (ou attribue un lot disponible).",
@@ -334,7 +334,7 @@ const TOOL_FN = {
     const p = findProj(s, a.projet);
     let l = s.adherents.filter(x => x.projet === p.id);
     if (a.partie) { const t = norm(a.partie); l = l.filter(x => norm(x.section) === t || norm(x.section).includes(t)); }
-    if (a.recherche) { const t = norm(a.recherche); l = l.filter(x => [x.nom, x.lot, x.tel, x.immeuble].some(v => norm(v).includes(t))); }
+    if (a.recherche) { const t = norm(a.recherche); l = l.filter(x => [x.nom, x.lot, x.cin, x.tel, x.immeuble].some(v => norm(v).includes(t))); }
     const f = a.filtre || "tous";
     l = l.filter(x => {
       if (f === "disponibles") return isFree(x);
@@ -362,7 +362,7 @@ const TOOL_FN = {
     const x = l[0], pays = paysOf(s, x), q = paidOf(s, x);
     return "# " + (x.nom || "Lot disponible") + " — lot " + x.lot + "\nProjet : " + pName(s, x.projet) + (x.section ? " · " + x.section : "") + "\n"
       + [x.immeuble ? "Immeuble " + x.immeuble : "", x.etage, x.surface ? x.surface + " m²" : "", x.prixM2 ? num(x.prixM2) + " DH/m²" : ""].filter(Boolean).join(" · ")
-      + "\nTéléphone : " + (x.tel || "—") + "\nPrix total : " + dh(x.prix) + "\nAvance exigée : " + (x.avance ? dh(x.avance) : "—")
+      + "\nCIN : " + (x.cin || "—") + "\nTéléphone : " + (x.tel || "—") + "\nPrix total : " + dh(x.prix) + "\nAvance exigée : " + (x.avance ? dh(x.avance) : "—")
       + "\nPayé : " + dh(q) + " (" + pct(q, n(x.prix)) + " %) dont déjà payé (fiche) " + dh(x.dejaPaye) + (Array.isArray(x.dejaPayeParts) && x.dejaPayeParts.length > 1 ? " — versements d'après le fichier Excel : " + x.dejaPayeParts.map(dh).join(" + ") : "") + (x.refCheque || x.banque ? " — chèque " + [x.refCheque, x.banque].filter(Boolean).join(", ") : "") + "\nReste à payer : " + dh(Math.max(0, n(x.prix) - q)) + "\nTranche atteinte : " + trancheOf(s, x)
       + (x.note ? "\nNote : " + x.note : "") + "\n\n## Paiements saisis (" + pays.length + ")\n"
       + table(["Date", "Montant", "Tranche", "Mode", "Référence", "Banque", "Note"], pays.map(y => [fdate(y.date), dh(y.montant), y.tranche || "", y.mode || "", y.reference || "", y.banque || "", y.note || ""]));

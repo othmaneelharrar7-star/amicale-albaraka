@@ -589,6 +589,13 @@ header .pcard-add{background:transparent!important;border:0!important;color:#E05
 header .pcard-add .pc-plus{display:none}
 header .pcard[aria-pressed="true"]{background:transparent!important;box-shadow:none!important}
 header .pcard-add::before{content:"+ "}
+/* menu « ⋯ » au-dessus de la page : sans filtre sur .head (il enfermait le menu sous la recherche et les cartes), fond opaque */
+.head{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+details.more[open]{z-index:40}
+.more-pop{z-index:40;background:#fff!important;max-width:calc(100vw - 32px)}
+/* CIN et téléphone dans la fiche */
+.contact a,.contact .linkbtn{display:flex;align-items:center;min-height:44px;padding:0;background:none;border:0;font:inherit;font-weight:700;color:#B13E14;text-decoration:underline;text-underline-offset:3px;cursor:pointer;overflow-wrap:anywhere}
+.contact b{display:flex;align-items:center;min-height:44px;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -732,7 +739,8 @@ var SCH={
     {k:"refCheque",l:"N° du chèque (montant déjà payé)",t:"text"},
     {k:"banque",l:"Banque",t:"text",ph:"Ex. CIH"},
     {k:"nom",l:"Nom et prénom (vide si le lot est disponible)",t:"text",full:1},
-    {k:"tel",l:"Téléphone",t:"text"},
+    {k:"cin",l:"CIN (carte nationale)",t:"text",ph:"Ex. AB123456"},
+    {k:"tel",l:"Téléphone",t:"tel",ph:"Ex. 0612345678"},
     {k:"note",l:"Commentaire",t:"area",full:1}],file:"Photo du chèque du premier paiement"},
   paiements:{title:"un paiement",fields:[
     {k:"date",l:"Date",t:"date",req:1},
@@ -957,7 +965,7 @@ function errMsg(e){
 /* ---------- historique des modifications : qui a ajouté, modifié ou supprimé quoi, et quand ---------- */
 var AUDIT_SKIP={historique:1,meta:1,fichiers:1},auditOff=false;
 var COL_LAB={projets:"Projet",adherents:"Adhérent",paiements:"Paiement",cheques:"Chèque",factures:"Facture",phases:"Phase",journal:"Journal",documents:"Document"};
-var AUDIT_F={nom:"nom",lot:"lot",tel:"téléphone",surface:"surface",prixM2:"prix/m²",prix:"prix",avance:"avance",dejaPaye:"déjà payé",montant:"montant",paye:"payé",date:"date",mode:"mode",reference:"référence",banque:"banque",statut:"statut",numero:"n°",fournisseur:"fournisseur",poste:"poste",note:"note",section:"partie",montantT60:"tranche 60 %",pct:"avancement",valP:"validation Président",valT:"validation Trésorier",adherentId:"adhérent"};
+var AUDIT_F={nom:"nom",lot:"lot",cin:"CIN",tel:"téléphone",surface:"surface",prixM2:"prix/m²",prix:"prix",avance:"avance",dejaPaye:"déjà payé",montant:"montant",paye:"payé",date:"date",mode:"mode",reference:"référence",banque:"banque",statut:"statut",numero:"n°",fournisseur:"fournisseur",poste:"poste",note:"note",section:"partie",montantT60:"tranche 60 %",pct:"avancement",valP:"validation Président",valT:"validation Trésorier",adherentId:"adhérent"};
 function auditLabel(col,d){
   d=d||{};var ad=col==="paiements"?state.adherents.find(function(a){return a.id===d.adherentId}):null;
   if(col==="paiements")return dh(d.montant)+(ad?" · "+(ad.nom||"lot "+ad.lot)+(ad.lot?" ("+ad.lot+")":""):"")+(d.reference?" · N° "+d.reference:"");
@@ -1076,7 +1084,7 @@ function lateOf(a){if(isFree(a)||!(n(a.prix)>0))return 0;var t=n(a.avance)||Math
 function relanceText(a){var pr=projOf(a)||{},t=n(a.avance)||Math.round(n(a.prix)*0.4),pd=paidOf(a);
   return "Salam "+(a.nom||"")+",\nAmicale Al Baraka — "+(pr.nom||"")+(a.lot?" · lot "+a.lot:"")+".\nAvance demandée : "+dh(t)+" · déjà payé : "+dh(pd)+".\nIl reste "+dh(Math.max(0,t-pd))+" pour compléter l'avance. Merci de régulariser dès que possible."}
 function adhRows(all,q){
-  var a=all.filter(function(x){return (ui.flt!=="retard"||lateOf(x)>0)&&(!q||[x.nom,x.lot,x.immeuble,x.etage,isFree(x)?"disponible":""].join(" ").toLowerCase().indexOf(q)>=0)}).sort(lotSort),h="";
+  var a=all.filter(function(x){return (ui.flt!=="retard"||lateOf(x)>0)&&(!q||[x.nom,x.lot,x.immeuble,x.etage,x.cin,x.tel,isFree(x)?"disponible":""].join(" ").toLowerCase().indexOf(q)>=0)}).sort(lotSort),h="";
   if(!a.length)return '<div class="empty">Aucun adhérent ne correspond à cette recherche.</div>';
   var grouped=a.some(function(x){return String(x.etage||"").trim()&&showEtage(projOf(x),x.section)}),cur=null,cnt={};
   if(grouped)a.forEach(function(x){var g=(showEtage(projOf(x),x.section)&&String(x.etage||"").trim())||(showEtage(projOf(x),x.section)?"Sans étage":(x.section||"Autres"));cnt[g]=(cnt[g]||0)+1});
@@ -1147,14 +1155,20 @@ function palHTML(a,paid,prix){
     return '<div class="palier'+(x.manque?'':' ok')+'"><small>'+esc(x.label)+'</small><b class="cible">'+dh(x.cible)+'</b><span class="pr">'+(x.manque?'Reste '+dh(x.manque):'✓ Atteint')+'</span></div>'}).join("")+'</div>';
 }
 function palNext(a,paid,prix){var x=palList(a,paid,prix).find(function(y){return y.manque>0});return x&&x.p<1?'<span class="nextp">'+esc(x.av?"Pour l'avance "+fmtPct(x.p*100)+" %":"Pour la tranche "+fmtPct(x.p*100)+" %")+' : reste '+dh(x.manque)+'</span>':''}
+/* CIN et téléphone, toujours visibles dans la fiche ; vides : bouton « Ajouter » */
+function contactHTML(a){
+  var add='<button type="button" class="linkbtn" data-a="edit" data-col="adherents" data-id="'+esc(a.id)+'" aria-label="',cin=String(a.cin||"").trim(),tel=String(a.tel||"").trim(),t=tel.replace(/[^\d+]/g,"");
+  return '<div class="kpis contact"><div class="kpi"><small>CIN</small>'+(cin?'<b>'+esc(cin)+'</b>':add+'Ajouter la CIN">+ Ajouter</button>')+'</div><div class="kpi"><small>Téléphone</small>'+(tel?(t.length>=8?'<a href="tel:'+esc(t)+'" aria-label="Appeler '+esc(tel)+'">'+esc(tel)+'</a>':'<b>'+esc(tel)+'</b>'):add+'Ajouter le téléphone">+ Ajouter</button>')+'</div></div>';
+}
 function renderDetail(){
   var a=state.adherents.find(function(x){return x.id===detailId});
   if(!a){if(!impState)closeDetail();return}
   var pays=state.paiements.filter(function(p){return p.adherentId===a.id}).sort(byDateDesc),tmo=trancheMap(a).of;pays.sort(function(x,y){return (tmo[y.id]||0)-(tmo[x.id]||0)});
   var paid=paidOf(a),prix=n(a.prix),rest=Math.max(0,prix-paid),base=Math.round(n(a.tranches)),tm=trancheMap(a).of;
   $("#detail-title").textContent=adhName(a);
-  var h='<p class="s" style="margin:-8px 0 12px">'+esc([isBung(projOf(a))&&a.lot?"Bungalow "+a.lot:a.lot,a.immeuble&&showEtage(projOf(a),a.section)?"Immeuble "+a.immeuble:"",showEtage(projOf(a),a.section)?a.etage:"",a.section,a.surface?a.surface+" m²":"",a.prixM2?num(a.prixM2)+" DH/m²":"",a.avance?"Avance exigée "+dh(a.avance):"",a.tel].filter(Boolean).join(" · "))+'</p>';
+  var h='<p class="s" style="margin:-8px 0 12px">'+esc([isBung(projOf(a))&&a.lot?"Bungalow "+a.lot:a.lot,a.immeuble&&showEtage(projOf(a),a.section)?"Immeuble "+a.immeuble:"",showEtage(projOf(a),a.section)?a.etage:"",a.section,a.surface?a.surface+" m²":"",a.prixM2?num(a.prixM2)+" DH/m²":"",a.avance?"Avance exigée "+dh(a.avance):""].filter(Boolean).join(" · "))+'</p>';
   h+='<div class="kpis num"><div class="kpi"><small>Prix total</small><b>'+dh(prix)+'</b></div><div class="kpi"><small>Tranche atteinte</small><b>'+(prix>0&&rest===0?"Soldé":tranche(trancheOf(a)))+'</b></div><div class="kpi"><small>Payé · '+pctOf(paid,prix)+' %</small><b style="color:var(--good)">'+dh(paid)+'</b></div><div class="kpi"><small>Reste à payer</small><b style="color:var(--bad)">'+dh(rest)+'</b></div></div><div class="bar" style="height:8px;margin-bottom:14px"><i style="width:'+pctOf(paid,prix)+'%"></i></div>';
+  h+=contactHTML(a);
   if(prix>0)h+=palHTML(a,paid,prix);
   h+='<div class="head" style="margin-bottom:10px"><h2>Paiements</h2><span class="hbtns"><button type="button" class="btn xl" data-a="xl" data-id="adherent" aria-label="Télécharger la fiche de cet adhérent en Excel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>Excel</button><button type="button" class="btn" data-a="new" data-col="paiements">+ Paiement</button></span></div><div class="stack">';
   if(!pays.length&&!n(a.dejaPaye)&&!a.fileId)h+='<div class="empty" style="box-shadow:none;background:var(--bg)">Aucun paiement enregistré.</div>';
@@ -1491,7 +1505,9 @@ function filesTxt(x){return x.fileId?"Oui":""}
 function shAdherents(){
   var p=P(),showE=showEtage(p,ui.section),bung=isBung(p);
   var all=state.adherents.filter(inScope).sort(lotSort);
-  var defs=[["num","N°",7.3],["etage","Étage",18.3],["imm","Immeuble",13.7],["lot",lotWord(p,ui.section),14],["sf","Surface (m²)",11.7],["m2","Prix/m²",11.7,1],["prix","Prix total",13.6,1],["av","Avance",12,1],["paye","Montant payé",16.6,1],["reste","Reste à payer",18.5,1],["nom","Coordonnées ",27.7],["note","Commentaire",30]];
+  var defs=[["num","N°",7.3],["etage","Étage",18.3],["imm","Immeuble",13.7],["lot",lotWord(p,ui.section),14],["sf","Surface (m²)",11.7],["m2","Prix/m²",11.7,1],["prix","Prix total",13.6,1],["av","Avance",12,1],["paye","Montant payé",16.6,1],["reste","Reste à payer",18.5,1],["nom","Coordonnées ",27.7],["cin","CIN",14],["tel","Téléphone",16],["note","Commentaire",30]];
+  /* CIN et téléphone : colonnes ajoutées seulement si au moins un adhérent en a */
+  ["cin","tel"].forEach(function(k){if(!all.some(function(a){return !isFree(a)&&String(a[k]||"").trim()}))defs=defs.filter(function(d){return d[0]!==k})});
   if(!showE)defs=defs.filter(function(d){return d[0]!=="etage"&&d[0]!=="imm"});
   var xp=projPcts(p).slice(1).filter(function(x){return x<100}),ri=defs.findIndex(function(d){return d[0]==="reste"})+1;
   defs.splice.apply(defs,[ri,0].concat(xp.map(function(x){return ["r"+x,"Reste pour "+fmtPct(x)+" %",16,1]})));
@@ -1502,7 +1518,7 @@ function shAdherents(){
       prix:(m2&&sf&&Math.abs(m2*sf-prix)<1)?{f:L.m2+"{r}*"+L.sf+"{r}",v:prix}:prix,
       av:av?(Math.abs(av-prix*0.4)<1?{f:L.prix+"{r}*40%",v:av}:av):"",
       paye:fr||!paid?"":money(paid),reste:fr?"":{f:L.prix+"{r}-"+L.paye+"{r}",v:Math.max(0,prix-paid)},
-      _x:0,nom:fr?"":a.nom,note:a.note||""};
+      _x:0,nom:fr?"":a.nom,cin:fr?"":a.cin||"",tel:fr?"":a.tel||"",note:a.note||""};
     xp.forEach(function(x){v["r"+x]=fr||!prix?"":{f:"MAX(0,"+L.prix+"{r}*"+String(x).replace(",",".")+"%-"+L.paye+"{r})",v:Math.max(0,Math.round(prix*x/100-paid))}});
     return defs.map(function(d){return v[d[0]]});
   });
@@ -1530,7 +1546,7 @@ function shPaiements(){
 }
 function shFiche(a){
   var paid=paidOf(a),prix=n(a.prix),rest=Math.max(0,prix-paid),p=state.projets.find(function(x){return x.id===a.projet});
-  var info=[["Projet",p?p.nom:""],["Partie",a.section||""],["Nom et prénom",adhName(a)],[lotWord(p,a.section),a.lot||""]].concat(showEtage(p,a.section)?[["Immeuble",a.immeuble||""],["Étage",a.etage||""]]:[]).concat([["Surface (m²)",n(a.surface)||""],["Téléphone",a.tel||""],
+  var info=[["Projet",p?p.nom:""],["Partie",a.section||""],["Nom et prénom",adhName(a)],[lotWord(p,a.section),a.lot||""]].concat(showEtage(p,a.section)?[["Immeuble",a.immeuble||""],["Étage",a.etage||""]]:[]).concat([["Surface (m²)",n(a.surface)||""],["CIN",a.cin||""],["Téléphone",a.tel||""],
     ["Prix au m² (DH)",n(a.prixM2)?money(a.prixM2):""],["Prix total (DH)",money(prix)],["Avance exigée (DH)",n(a.avance)?money(a.avance):""],["Payé (DH)",money(paid)],["Payé (%)",pctOf(paid,prix)],["Reste à payer (DH)",money(rest)],["Tranche atteinte",prix>0&&rest===0?"Soldé":(trancheOf(a)?"Tranche "+trancheOf(a):"Aucun paiement")],["Note",a.note||""]]);
   var pr=payRows(a);
   return {name:"Fiche",title:"Fiche adhérent · "+adhName(a)+(a.lot?" · "+a.lot:""),info:info,cols:PAY_COLS,rows:pr,
@@ -1873,6 +1889,7 @@ function headKey(h){
   if(/paye|verse|encaisse|regle|cheque|recu/.test(t))return "paye";
   if(/^nom|nom &|nom et|prenom|adherent|acquereur|client|beneficiaire|proprietaire|attributaire/.test(t))return "nom";
   if(/coordon/.test(t))return "coord";
+  if(/\bcin\b|\bcni\b|\bcnie\b|carte nationale/.test(t))return "cin";
   if(/tel|phone|gsm|mobile/.test(t))return "tel";
   if(/etage|niveau/.test(t))return "etage";
   if(/^nature|^type/.test(t))return "nature";
@@ -2028,7 +2045,7 @@ function readSheet(XL,ws,name){
       (b.recI=b.recI||[]).push(row.i);
       var rec={nom:nom,lot:lot,immeuble:txt(g("immeuble")),etage:txt(g("etage"))||etageOf(g("nature")),surface:Math.round(parseNum(g("surface"),w)*100)/100,
         prixM2:Math.round(parseNum(g("prixM2"),w)),prix:Math.round(parseNum(g("prix"),w)),avance:Math.round(parseNum(g("avance"),w)),dejaPaye:Math.round(parseNum(g("paye"),w)),
-        tel:m.tel!=null&&m.tel!==m.nom?txt(g("tel")):"",note:txt(g("note")),section:txt(g("section")),_reste:numOf(g("reste")),_nature:txt(g("nature")),
+        cin:txt(g("cin")),tel:m.tel!=null&&m.tel!==m.nom?txt(g("tel")):"",note:txt(g("note")),section:txt(g("section")),_reste:numOf(g("reste")),_nature:txt(g("nature")),
         _src:{sheet:name,row:line,cols:{}}};
       Object.keys(m).forEach(function(k){rec._src.cols[k]=m[k]+c0});
       if(m.paye!=null){var pc=ws[XL.utils.encode_cell({r:row.i+r0,c:m.paye+c0})],pp=pc&&pc.f?(partsOf(pc.f,rec.dejaPaye)||sumParts(XL,ws,pc.f,row.i+r0,rec.dejaPaye)):null;if(pp)rec.dejaPayeParts=pp}
@@ -2209,11 +2226,11 @@ async function runImport(btn){
     for(var i=0;i<items.length;i++){
       var it=items[i],r=it.r,old=impMatch(r,p,it.sec,it.lot),d=Object.assign({},r);
       d.lot=it.lot;d.section=it.sec||r.section||"";d.projet=p.id;d.tranches=r.dejaPayeParts?r.dejaPayeParts.length:(r.dejaPaye>0?1:0);d.dejaPayeParts=r.dejaPayeParts||null;
-      d.src=modelId?Object.assign({file:modelId,note0:r.note,v0:{nom:r.nom,prix:r.prix,avance:r.avance,paye:r.dejaPaye,tel:r.tel}},r._src):null;delete d._src;delete d._nature;if(!d.src)delete d.src;
+      d.src=modelId?Object.assign({file:modelId,note0:r.note,v0:{nom:r.nom,prix:r.prix,avance:r.avance,paye:r.dejaPaye,tel:r.tel,cin:r.cin}},r._src):null;delete d._src;delete d._nature;if(!d.src)delete d.src;
       if(old){
         var keep={},hasPays=paysOf(old).length>0;
         Object.keys(old).forEach(function(k){if(k!=="id")keep[k]=old[k]});
-        ["nom","tel","note","immeuble","etage"].forEach(function(k){if(!d[k]&&keep[k])d[k]=keep[k]});
+        ["nom","cin","tel","note","immeuble","etage"].forEach(function(k){if(!d[k]&&keep[k])d[k]=keep[k]});
         if(hasPays){d.dejaPaye=n(keep.dejaPaye);d.tranches=n(keep.tranches);d.dejaPayeParts=keep.dejaPayeParts||null}
         d=Object.assign(keep,d);d.createdAt=old.createdAt||new Date().toISOString();
         await save("adherents",old.id,d);
@@ -2321,7 +2338,7 @@ async function buildFromModel(p){
     var v0=s2.v0||{},skipC={};if(s2.cols.lot!=null)skipC[s2.cols.lot]=1;if(s2.cols.num!=null)skipC[s2.cols.num]=1;
     var put=function(k,v){var c=s2.cols&&s2.cols[k];if(c==null||skipC[c])return;var cell=ws.getCell(s2.row,c+1);if(isF(cell))return;cell.value=(v===""||v==null||v===0)?null:v};
     var paid=Math.round(paidOf(a)),prix=n(a.prix),fr=isFree(a),nm=fr?"":String(a.nom||"").trim();
-    var ch={nom:nm!==String(v0.nom||"").trim(),paye:paid!==n(v0.paye),prix:prix!==n(v0.prix),avance:n(a.avance)!==n(v0.avance),tel:(a.tel||"")!==(v0.tel||"")};
+    var ch={nom:nm!==String(v0.nom||"").trim(),paye:paid!==n(v0.paye),prix:prix!==n(v0.prix),avance:n(a.avance)!==n(v0.avance),tel:(a.tel||"")!==(v0.tel||""),cin:(a.cin||"")!==(v0.cin||"")};
     if(ch.nom&&s2.cols.nom!==s2.cols.lot)put("nom",nm||null);
     if(ch.paye||ch.nom){
       /* « Total versé » = SUM(L6:V6) : le nouveau versement va dans la première case vide de la ligne, la formule fait le total */
@@ -2340,6 +2357,7 @@ async function buildFromModel(p){
     }
     if(ch.prix&&prix)put("prix",prix);
     if(ch.avance&&n(a.avance))put("avance",n(a.avance));
+    if(ch.cin&&s2.cols.cin!==s2.cols.nom)put("cin",a.cin||null);
     if(ch.tel&&s2.cols.tel!=null&&s2.cols.tel!==s2.cols.nom)put("tel",a.tel||null);
     if(ch.paye||ch.prix||ch.avance||ch.nom){if(s2.reste==="avance")put("reste",fr?null:Math.round(n(a.avance)-paid));else if(s2.reste==="total")put("reste",fr?null:Math.round(prix-paid))}
     if(s2.cols.note!=null&&(a.note||"")!==(s2.note0||""))put("note",a.note||null);
@@ -2358,11 +2376,11 @@ async function buildFromModel(p){
         var tRow=ws.getRow(pl.after?pl.R-1:pl.R+1),sRow=pl.after?ws.getRow(pl.R+1):null;
         var tl=tRow.getCell((cols.lot!=null?cols.lot:0)+1).value,tlv=tl&&typeof tl==="object"?tl.result:tl,lm=String(a.lot||"").match(/(\d+)\s*$/);
         var paid=Math.round(paidOf(a)),prix=n(a.prix);
-        var vals={nom:String(a.nom||"").trim(),lot:a.lot||"",immeuble:a.immeuble||"",etage:a.etage||"",surface:n(a.surface)||null,prixM2:n(a.prixM2)||null,prix:prix||null,avance:n(a.avance)||null,paye:paid||null,tel:a.tel||"",note:a.note||"",section:a.section||""};
+        var vals={nom:String(a.nom||"").trim(),lot:a.lot||"",immeuble:a.immeuble||"",etage:a.etage||"",surface:n(a.surface)||null,prixM2:n(a.prixM2)||null,prix:prix||null,avance:n(a.avance)||null,paye:paid||null,cin:a.cin||"",tel:a.tel||"",note:a.note||"",section:a.section||""};
         if(t.reste==="avance")vals.reste=n(a.avance)?Math.round(n(a.avance)-paid):null;else if(t.reste==="total")vals.reste=prix?Math.round(prix-paid):null;
         if(typeof tlv==="number"&&lm)vals.lot=+lm[1];
-        var used={},force={nom:1,lot:1,paye:1,tel:1,note:1};
-        ["nom","lot","immeuble","etage","surface","prixM2","prix","avance","paye","reste","tel","note"].forEach(function(k){
+        var used={},force={nom:1,lot:1,paye:1,cin:1,tel:1,note:1};
+        ["nom","lot","immeuble","etage","surface","prixM2","prix","avance","paye","reste","cin","tel","note"].forEach(function(k){
           var c=cols[k];if(c==null||used[c])return;used[c]=1;
           var cell=row.getCell(c+1),v=cell.value;
           if(!force[k]&&v&&typeof v==="object"&&v.formula)return;
@@ -2396,6 +2414,10 @@ async function buildFromModel(p){
   var add=[];extra=left;
   if(extra.length){var sh=shAdherents();sh.name="Ajouts application";sh.title="Ajoutés dans l'application";var ids={};extra.forEach(function(a){ids[a.id]=1});
     var srt=state.adherents.filter(inScope).sort(lotSort);sh.rows=sh.rows.filter(function(r,i){return srt[i]&&ids[srt[i].id]});if(sh.rows.length)add.push(sh)}
+  /* CIN et téléphones saisis dans l'application alors que le fichier d'origine n'a pas ces colonnes : feuille à part */
+  var ct=state.adherents.filter(function(a){return a.projet===p.id&&!isFree(a)&&(a.cin||a.tel)}).sort(lotSort);
+  if(ct.some(function(a){var s3=a.src&&a.src.file===m.fileId?a.src:null,c3=(s3&&s3.cols)||{},v3=(s3&&s3.v0)||{};return ["cin","tel"].some(function(k){return a[k]&&a[k]!==v3[k]&&(c3[k]==null||c3[k]===c3.nom)})}))
+    add.push({name:"CIN et téléphones",title:"CIN et téléphones des adhérents · "+p.nom,cols:[{h:"Adhérent"},{h:lotWord(p,"")},{h:"Partie"},{h:"CIN"},{h:"Téléphone"}],rows:ct.map(function(a){return [a.nom||"",a.lot||"",a.section||"",a.cin||"",a.tel||""]})});
   var pay=shPaiements();if(pay.rows.length){pay.name="Paiements application";add.push(pay)}
   if(add.length)await buildXlsx(add,wb);
   wb.calcProperties=wb.calcProperties||{};wb.calcProperties.fullCalcOnLoad=true;
@@ -2641,7 +2663,7 @@ function aiReset(){
 function aiOpen(){if(!$("#ai-msgs").children.length)aiReset();$("#ai").hidden=false;setTimeout(function(){try{$("#ai-in").focus()}catch(e){}},50)}
 function aiClose(){$("#ai").hidden=true}
 /* ---------- Tableau de bord ---------- */
-var APP_VERSION="5.5",ACCOUNT=null;
+var APP_VERSION="5.6",ACCOUNT=null;
 var EYE_ON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
 var EYE_OFF='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.1A10.6 10.6 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4M6.6 6.6A17 17 0 0 0 2 12s3.6 7 10 7a9.8 9.8 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
 function pwEyes(root){
