@@ -11,8 +11,8 @@ android {
         applicationId = "ma.albaraka.amicale"
         minSdk = 24
         targetSdk = 34
-        versionCode = 39
-        versionName = "5.6"
+        versionCode = 40
+        versionName = "5.7"
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
