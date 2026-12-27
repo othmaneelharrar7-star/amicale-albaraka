@@ -231,14 +231,42 @@ function start(){
       /* le service IA garde l'état App Check du moment où il a été créé : on recharge l'application */
       return "restart";
     }};
+  var ROLES={president:{fr:"Président",ar:"مرحبا أيها <b>الرئيس</b>"},sg:{fr:"Secrétaire général",ar:"مرحبا أيها <b>الكاتب العام</b>"},tresorier:{fr:"Trésorier",ar:"مرحبا يا <b>أمين المال</b>"}};
+  function welcome(u){
+    try{if(sessionStorage.getItem("am-welcome"))return;sessionStorage.setItem("am-welcome","1")}catch(e){}
+    var mail=String(u.email||"").toLowerCase(),key="am-role:"+mail,old=document.getElementById("welcome");if(old)old.remove();
+    var el=document.createElement("div");el.id="welcome";el.setAttribute("role","dialog");el.setAttribute("aria-label","Bienvenue");document.body.appendChild(el);
+    var timer=null;
+    function close(){clearTimeout(timer);el.classList.add("out");setTimeout(function(){el.remove()},480)}
+    function hello(r){
+      el.innerHTML='<img src="'+(document.querySelector("img.logo")||{}).src+'" alt="">'+'<p class="wl-hi">'+ROLES[r].ar+'</p><p class="wl-sub">'+esc(ROLES[r].fr)+' · Amicale Albaraka</p><button type="button" class="wl-go">Entrer</button><button type="button" class="wl-other">Ce n&#39;est pas votre rôle ?</button>';
+      el.querySelector(".wl-go").onclick=close;el.querySelector(".wl-other").onclick=function(){clearTimeout(timer);choose()};
+      timer=setTimeout(close,4500);
+    }
+    function choose(){
+      el.innerHTML='<img src="'+(document.querySelector("img.logo")||{}).src+'" alt=""><p class="wl-hi">مرحبا</p><p class="wl-sub">Choisissez votre rôle au bureau (une seule fois sur ce compte)</p><div class="wl-roles">'
+        +Object.keys(ROLES).map(function(r){return '<button type="button" data-r="'+r+'">'+esc(ROLES[r].fr)+'</button>'}).join("")+'</div><button type="button" class="wl-go">Plus tard</button>';
+      el.querySelector(".wl-go").onclick=close;
+      el.querySelectorAll("[data-r]").forEach(function(b){b.onclick=function(){var r=b.getAttribute("data-r"),o={};o[mail]=r;
+        try{localStorage.setItem(key,r)}catch(e){}
+        setDoc(doc(fdb,PRE+"meta","roles"),o,{merge:true}).catch(function(){});hello(r)}});
+    }
+    var r=null;try{r=localStorage.getItem(key)}catch(e){}
+    if(r&&ROLES[r]){hello(r);return}
+    el.innerHTML='<img src="'+(document.querySelector("img.logo")||{}).src+'" alt="">';
+    getDoc(doc(fdb,PRE+"meta","roles")).then(function(sn){var v=sn.exists()?sn.data()[mail]:null;
+      if(v&&ROLES[v]){try{localStorage.setItem(key,v)}catch(e){}hello(v)}else choose()}).catch(function(){choose()});
+  }
   onAuthStateChanged(auth,function(u){
     unsubs.forEach(function(f){f()});unsubs=[];
     if(!u){
       COLS.forEach(function(c){state[c]=[];loaded[c]=false});
+      try{sessionStorage.removeItem("am-welcome")}catch(e){}var wl=document.getElementById("welcome");if(wl)wl.remove();
       closeSheet();closeDetail();aiClose();dashClose();aiTurns=[];$("#ai-msgs").innerHTML="";$("#fab-ai").hidden=true;showOnly("login");return;
     }
     $("#who").textContent=u.email||"";
     notice("");showOnly("app");route();$("#fab-ai").hidden=false;
+    welcome(u);
     var seeded=false;
     COLS.forEach(function(col){
       unsubs.push(onSnapshot(collection(fdb,PRE+col),function(snap){

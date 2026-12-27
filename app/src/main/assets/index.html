@@ -6,7 +6,7 @@
 <title>Amicale Albaraka – Gestion</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@200;300;400;500;600;700;800&family=Doto:wght@600;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@200;300;400;500;600;700;800&family=Reem+Kufi:wght@700&family=Doto:wght@600;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
 <style>
 :root{
   color-scheme:light;
@@ -592,6 +592,26 @@ header .pcard-add{background:transparent!important;border:0!important;color:#E05
 header .pcard-add .pc-plus{display:none}
 header .pcard[aria-pressed="true"]{background:transparent!important;box-shadow:none!important}
 header .pcard-add::before{content:"+ "}
+
+/* menu « ⋯ » : toujours au-dessus, fond blanc net */
+.head,.grp{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.head{position:relative;z-index:6}
+details.more[open]{z-index:40}
+.more-pop{z-index:40!important;left:50%!important;right:auto!important;transform:translateX(-50%);background:#fff!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border:1px solid rgba(31,42,68,.12)!important;box-shadow:0 18px 40px rgba(31,42,68,.22)!important;padding:8px!important;gap:6px}
+.more-pop .btn,.more-pop button{background:#F6F1E8!important;color:#1F2A44!important;border:0!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;justify-content:flex-start;min-height:44px;box-shadow:none!important}
+/* écran d'accueil après la connexion : « مرحبا … » sur l'image des lettres */
+#welcome{position:fixed;inset:0;z-index:200;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:14px;padding:calc(48px + env(safe-area-inset-top)) 22px calc(28px + env(safe-area-inset-bottom));background:linear-gradient(180deg,rgba(250,245,236,.88) 0%,rgba(250,245,236,.55) 34%,rgba(250,245,236,0) 62%),var(--harf) no-repeat center bottom/cover,#FFFDF9;text-align:center;transition:opacity .45s ease}
+#welcome.out{opacity:0;pointer-events:none}
+#welcome img{width:84px;height:84px;object-fit:contain;background:#fff;border-radius:24px;padding:6px;box-shadow:0 10px 26px rgba(31,42,68,.18)}
+#welcome .wl-hi{margin:6px 0 0;font-family:"Reem Kufi","Noto Kufi Arabic","Noto Sans Arabic",sans-serif;font-weight:700;font-size:clamp(34px,10vw,52px);line-height:1.25;color:#15233F;direction:rtl;text-shadow:0 2px 0 #fff,0 0 24px rgba(255,255,255,.9)}
+#welcome .wl-hi b{color:#C4532A;font-weight:700}
+#welcome .wl-sub{margin:0;color:#6E6A66;font-size:14px;font-weight:600}
+#welcome .wl-roles{display:grid;gap:10px;width:min(340px,100%);margin-top:6px}
+#welcome .wl-roles button,#welcome .wl-go{min-height:50px;border-radius:99px;border:0;font:inherit;font-weight:700;font-size:16px;cursor:pointer}
+#welcome .wl-roles button{background:#fff;color:#1F2A44;box-shadow:0 6px 16px rgba(31,42,68,.12)}
+#welcome .wl-roles button span{font-family:"Reem Kufi","Noto Kufi Arabic",sans-serif;margin-left:8px;color:#C4532A}
+#welcome .wl-go{margin-top:auto;width:min(340px,100%);background:linear-gradient(135deg,#EE7440,#D94E1F);color:#fff;box-shadow:0 10px 24px rgba(224,89,42,.35)}
+#welcome .wl-other{background:rgba(255,253,249,.92);border-radius:99px;padding:0 18px;border:0;color:#1F2A44;font:inherit;font-size:13px;text-decoration:underline;min-height:44px;cursor:pointer}
 </style>
 </head>
 <body class="locked">
@@ -3322,14 +3342,42 @@ function start(){
       /* le service IA garde l'état App Check du moment où il a été créé : on recharge l'application */
       return "restart";
     }};
+  var ROLES={president:{fr:"Président",ar:"مرحبا أيها <b>الرئيس</b>"},sg:{fr:"Secrétaire général",ar:"مرحبا أيها <b>الكاتب العام</b>"},tresorier:{fr:"Trésorier",ar:"مرحبا يا <b>أمين المال</b>"}};
+  function welcome(u){
+    try{if(sessionStorage.getItem("am-welcome"))return;sessionStorage.setItem("am-welcome","1")}catch(e){}
+    var mail=String(u.email||"").toLowerCase(),key="am-role:"+mail,old=document.getElementById("welcome");if(old)old.remove();
+    var el=document.createElement("div");el.id="welcome";el.setAttribute("role","dialog");el.setAttribute("aria-label","Bienvenue");document.body.appendChild(el);
+    var timer=null;
+    function close(){clearTimeout(timer);el.classList.add("out");setTimeout(function(){el.remove()},480)}
+    function hello(r){
+      el.innerHTML='<img src="'+(document.querySelector("img.logo")||{}).src+'" alt="">'+'<p class="wl-hi">'+ROLES[r].ar+'</p><p class="wl-sub">'+esc(ROLES[r].fr)+' · Amicale Albaraka</p><button type="button" class="wl-go">Entrer</button><button type="button" class="wl-other">Ce n&#39;est pas votre rôle ?</button>';
+      el.querySelector(".wl-go").onclick=close;el.querySelector(".wl-other").onclick=function(){clearTimeout(timer);choose()};
+      timer=setTimeout(close,4500);
+    }
+    function choose(){
+      el.innerHTML='<img src="'+(document.querySelector("img.logo")||{}).src+'" alt=""><p class="wl-hi">مرحبا</p><p class="wl-sub">Choisissez votre rôle au bureau (une seule fois sur ce compte)</p><div class="wl-roles">'
+        +Object.keys(ROLES).map(function(r){return '<button type="button" data-r="'+r+'">'+esc(ROLES[r].fr)+'</button>'}).join("")+'</div><button type="button" class="wl-go">Plus tard</button>';
+      el.querySelector(".wl-go").onclick=close;
+      el.querySelectorAll("[data-r]").forEach(function(b){b.onclick=function(){var r=b.getAttribute("data-r"),o={};o[mail]=r;
+        try{localStorage.setItem(key,r)}catch(e){}
+        setDoc(doc(fdb,PRE+"meta","roles"),o,{merge:true}).catch(function(){});hello(r)}});
+    }
+    var r=null;try{r=localStorage.getItem(key)}catch(e){}
+    if(r&&ROLES[r]){hello(r);return}
+    el.innerHTML='<img src="'+(document.querySelector("img.logo")||{}).src+'" alt="">';
+    getDoc(doc(fdb,PRE+"meta","roles")).then(function(sn){var v=sn.exists()?sn.data()[mail]:null;
+      if(v&&ROLES[v]){try{localStorage.setItem(key,v)}catch(e){}hello(v)}else choose()}).catch(function(){choose()});
+  }
   onAuthStateChanged(auth,function(u){
     unsubs.forEach(function(f){f()});unsubs=[];
     if(!u){
       COLS.forEach(function(c){state[c]=[];loaded[c]=false});
+      try{sessionStorage.removeItem("am-welcome")}catch(e){}var wl=document.getElementById("welcome");if(wl)wl.remove();
       closeSheet();closeDetail();aiClose();dashClose();aiTurns=[];$("#ai-msgs").innerHTML="";$("#fab-ai").hidden=true;showOnly("login");return;
     }
     $("#who").textContent=u.email||"";
     notice("");showOnly("app");route();$("#fab-ai").hidden=false;
+    welcome(u);
     var seeded=false;
     COLS.forEach(function(col){
       unsubs.push(onSnapshot(collection(fdb,PRE+col),function(snap){
