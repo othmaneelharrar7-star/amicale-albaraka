@@ -593,6 +593,15 @@ header .pcard-add .pc-plus{display:none}
 header .pcard[aria-pressed="true"]{background:transparent!important;box-shadow:none!important}
 header .pcard-add::before{content:"+ "}
 
+/* en-tête opaque, onglets sans cadre ni flou (évite les rectangles blancs sur Android) */
+header{background:#FAF5EC!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;isolation:isolate}
+header .pcard,header .pcard-add,header .pills .pill-btn{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:transparent!important;box-shadow:none!important;outline:0}
+header>*{position:relative;z-index:1}
+/* lettres arabes dans les espaces vides : à droite de l'en-tête et à côté des boutons d'action */
+header::before{content:"";position:absolute;z-index:0;top:0;right:0;width:62%;height:calc(100% - 52px);pointer-events:none;background:var(--harf) no-repeat 70% 78%/420px auto;opacity:.5;-webkit-mask-image:linear-gradient(270deg,#000 0%,rgba(0,0,0,.6) 45%,transparent 92%);mask-image:linear-gradient(270deg,#000 0%,rgba(0,0,0,.6) 45%,transparent 92%)}
+header .menu-btn,#btn-dash{background:#FAF5EC!important}
+#view .head{isolation:isolate}
+#view .head::before{content:"";position:absolute;z-index:-1;top:-6px;bottom:-6px;right:-16px;width:46%;pointer-events:none;border-radius:20px 0 0 20px;background:var(--harf) no-repeat 30% 88%/380px auto;opacity:.45;-webkit-mask-image:linear-gradient(270deg,#000 0%,rgba(0,0,0,.6) 50%,transparent 100%);mask-image:linear-gradient(270deg,#000 0%,rgba(0,0,0,.6) 50%,transparent 100%)}
 /* menu « ⋯ » : toujours au-dessus, fond blanc net */
 .head,.grp{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 .head{position:relative;z-index:6}
