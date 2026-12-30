@@ -602,6 +602,34 @@ header::before{content:"";position:absolute;z-index:0;top:0;right:0;width:62%;he
 header .menu-btn,#btn-dash{background:#FAF5EC!important}
 #view .head{isolation:isolate}
 #view .head::before{content:"";position:absolute;z-index:-1;top:-6px;bottom:-6px;right:-16px;width:46%;pointer-events:none;border-radius:20px 0 0 20px;background:var(--harf) no-repeat 30% 88%/380px auto;opacity:.45;-webkit-mask-image:linear-gradient(270deg,#000 0%,rgba(0,0,0,.6) 50%,transparent 100%);mask-image:linear-gradient(270deg,#000 0%,rgba(0,0,0,.6) 50%,transparent 100%)}
+/* liste des adhérents compacte (lignes regroupées, une carte par groupe) */
+#list.stack{gap:0!important}
+#list .grp{margin:18px 2px 8px!important}
+#list .grp:first-child{margin-top:4px!important}
+.arow{display:flex;flex-wrap:wrap;align-items:center;background:#FFFDF9;border:1px solid rgba(31,42,68,.08);border-top-width:0;padding:0 6px 0 0}
+#list>.arow:first-child,.grp+.arow{border-top-width:1px;border-radius:18px 18px 0 0}
+.arow:has(+.grp),#list>.arow:last-child{border-radius:0 0 18px 18px}
+#list>.arow:first-child:has(+.grp),.grp+.arow:has(+.grp),.grp+.arow:last-child,#list>.arow:only-child{border-radius:18px}
+.arow+.arow{box-shadow:inset 0 1px 0 rgba(31,42,68,.06);border-top:0}
+.ar-main{flex:1;min-width:0;display:flex;align-items:center;gap:12px;background:none!important;border:0!important;box-shadow:none!important;padding:10px 4px 10px 12px!important;text-align:left;color:inherit;font:inherit;cursor:pointer;min-height:64px}
+.ar-lot{flex:none;min-width:44px;max-width:64px;height:40px;padding:0 6px;border-radius:12px;background:#1F2A44;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;letter-spacing:-.01em;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.arow.free .ar-lot{background:#EFE8DC;color:#8A857F}
+.arow.done .ar-lot{background:#2E8B57}
+.ar-mid{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.ar-n{font-weight:700;font-size:15px;color:#1F2A44;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.arow.free .ar-n{color:#8A857F;font-weight:600}
+.ar-s{font-size:12.5px;color:#6E6A66;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ar-s .r{color:#C4532A;font-weight:700}.ar-s .ok{color:#2E8B57}
+.ar-mid .nextp{font-size:11.5px!important;color:#B0704E!important;margin:0!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ar-pc{flex:none;position:relative;width:40px;height:40px}
+.ar-pc svg{width:40px;height:40px;transform:rotate(-90deg)}
+.ar-pc circle{fill:none;stroke-width:3}.ar-pc .tr{stroke:#EFE8DC}.ar-pc .pg{stroke:#E0592A;stroke-linecap:round}
+.arow.done .ar-pc .pg{stroke:#2E8B57}
+.ar-pc i{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:11px;font-weight:700;color:#1F2A44}
+.ar-pay{flex:none;width:44px;height:44px;border-radius:14px;border:0;background:#FCE9DF;color:#D94E1F;font-size:24px;font-weight:600;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.ar-pay:active,.ar-main:active{transform:scale(.97)}
+.ar-tag{flex:none;font-size:12px;font-weight:700;color:#E0592A;padding:6px 10px;border:1px dashed rgba(224,89,42,.5);border-radius:99px}
+.ar-rel{flex-basis:100%;margin:0 0 10px 12px;min-height:44px;border-radius:12px;border:1px solid rgba(31,42,68,.12);background:#fff;color:#1F2A44;font:inherit;font-weight:600;cursor:pointer}
 /* menu « ⋯ » : toujours au-dessus, fond blanc net */
 .head,.grp{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 .head{position:relative;z-index:6}
@@ -1109,13 +1137,13 @@ function adhRows(all,q){
   if(grouped)a.forEach(function(x){var g=(showEtage(projOf(x),x.section)&&String(x.etage||"").trim())||(showEtage(projOf(x),x.section)?"Sans étage":(x.section||"Autres"));cnt[g]=(cnt[g]||0)+1});
   a.forEach(function(x){
     if(grouped){var g=(showEtage(projOf(x),x.section)&&String(x.etage||"").trim())||(showEtage(projOf(x),x.section)?"Sans étage":(x.section||"Autres"));if(g!==cur){cur=g;h+='<h3 class="grp"><span>'+esc(g)+'</span><span>'+cnt[g]+' lot'+(cnt[g]>1?'s':'')+'</span></h3>'}}
+    var lotTxt=String(x.lot||"").trim()||"—",lotT=lotTxt.length>6?lotTxt.replace(/^(Im\.?|Imm\.?)\s*/i,"").replace(/\s*-\s*/g,"-"):lotTxt;
     if(isFree(x)){
-      h+='<div class="card free" data-sid="'+esc(x.id)+'"><button type="button" class="row rowbtn" data-a="edit" data-col="adherents" data-id="'+esc(x.id)+'"><span class="av" aria-hidden="true">—</span><span class="mid"><span class="t">'+esc(lotLabel(x)||"Lot")+(x.immeuble&&showEtage(projOf(x),x.section)?' <span>· Imm. '+esc(x.immeuble)+'</span>':'')+'</span><span class="s num">'+[x.surface?num(x.surface)+" m²":"",x.prixM2?num(x.prixM2)+" DH/m²":"","Prix "+num(x.prix)].filter(Boolean).join(" · ")+'</span></span>'+pill("Disponible","")+'</button><div class="line" style="margin-top:10px"><button type="button" class="btn ghost" style="flex:1" data-a="edit" data-col="adherents" data-id="'+esc(x.id)+'">Attribuer ce lot</button></div></div>';
+      h+='<div class="arow free" data-sid="'+esc(x.id)+'"><button type="button" class="ar-main rowbtn" data-a="edit" data-col="adherents" data-id="'+esc(x.id)+'"><span class="ar-lot" title="'+esc(lotTxt)+'">'+esc(lotT)+'</span><span class="ar-mid"><span class="ar-n">Disponible</span><span class="ar-s num">'+[x.surface?num(x.surface)+" m²":"",x.prix?"Prix "+num(x.prix):""].filter(Boolean).join(" · ")+'</span></span><span class="ar-tag">Attribuer</span></button></div>';
       return;
     }
-    var k=trancheOf(x);
-    var paid=paidOf(x),prix=n(x.prix),pc=pctOf(paid,prix),rest=Math.max(0,prix-paid),done=prix>0&&rest===0;
-    h+='<div class="card" data-sid="'+esc(x.id)+'"><button type="button" class="row rowbtn" data-a="detail" data-id="'+esc(x.id)+'"><span class="av" aria-hidden="true">'+ini(x.nom)+'</span><span class="mid"><span class="t">'+esc(x.nom)+(x.lot?' <span>· '+esc(isBung(projOf(x))?"Bungalow "+x.lot:x.lot)+(x.immeuble&&showEtage(projOf(x),x.section)&&String(x.lot).indexOf(x.immeuble)!==0?' (Imm. '+esc(x.immeuble)+')':'')+'</span>':'')+'</span><span class="two num"><span class="s">Prix '+num(prix)+'</span><span class="s" style="font-weight:700;color:var(--blue-ink)">'+(done?"Soldé":tranche(k))+'</span></span><span class="bar"><i style="width:'+pc+'%"></i></span><span class="two num"><span class="p">Payé '+num(paid)+'</span><span class="r">Reste '+num(rest)+'</span></span>'+(prix>0?palNext(x,paid,prix):'')+'</span>'+pill(pc+" %",done?"ok":"info")+'</button><div class="line" style="margin-top:10px;gap:8px"><button type="button" class="btn ghost" style="flex:1" data-a="detail" data-id="'+esc(x.id)+'">Voir la fiche</button><button type="button" class="btn" style="flex:1" data-a="pay" data-id="'+esc(x.id)+'">+ Paiement</button></div>'+(ui.flt==="retard"?'<div class="line" style="margin-top:8px"><button type="button" class="btn ghost" style="flex:1" data-a="relance" data-id="'+esc(x.id)+'">Relancer (WhatsApp)'+(waPhone(x.tel)?'':' · sans téléphone')+'</button></div>':'')+'</div>';
+    var paid=paidOf(x),prix=n(x.prix),pc=pctOf(paid,prix),rest=Math.max(0,prix-paid),done=prix>0&&rest===0,C=69.12,dsh=(C*Math.max(0,Math.min(100,pc))/100).toFixed(1);
+    h+='<div class="arow'+(done?' done':'')+'" data-sid="'+esc(x.id)+'"><button type="button" class="ar-main rowbtn" data-a="detail" data-id="'+esc(x.id)+'" aria-label="'+esc(x.nom)+', lot '+esc(lotTxt)+', payé '+pc+' %"><span class="ar-lot" title="'+esc(lotTxt)+'">'+esc(lotT)+'</span><span class="ar-mid"><span class="ar-n">'+esc(x.nom)+'</span><span class="ar-s num">'+(done?'<b class="ok">Soldé</b> · '+num(prix):'Payé '+num(paid)+' · <b class="r">Reste '+num(rest)+'</b>')+'</span>'+(prix>0&&!done?palShort(x,paid,prix):'')+'</span><span class="ar-pc num" aria-hidden="true"><svg viewBox="0 0 26 26"><circle cx="13" cy="13" r="11" class="tr"/><circle cx="13" cy="13" r="11" class="pg" stroke-dasharray="'+dsh+' 69.12"/></svg><i>'+pc+'</i></span></button><button type="button" class="ar-pay" data-a="pay" data-id="'+esc(x.id)+'" aria-label="Ajouter un paiement pour '+esc(x.nom)+'">+</button>'+(ui.flt==="retard"?'<button type="button" class="ar-rel" data-a="relance" data-id="'+esc(x.id)+'">Relancer (WhatsApp)'+(waPhone(x.tel)?'':' · sans téléphone')+'</button>':'')+'</div>';
   });
   return h;
 }
@@ -1173,6 +1201,7 @@ function palHTML(a,paid,prix){
   return '<h3 class="grp" style="margin-top:12px"><span>'+(palCumul(a)?'Tranches (total cumulé)':'Tranches (comme dans le fichier Excel)')+'</span></h3><div class="paliers num">'+palList(a,paid,prix).map(function(x){
     return '<div class="palier'+(x.manque?'':' ok')+'"><small>'+esc(x.label)+'</small><b class="cible">'+dh(x.cible)+'</b><span class="pr">'+(x.manque?'Reste '+dh(x.manque):'✓ Atteint')+'</span></div>'}).join("")+'</div>';
 }
+function palShort(a,paid,prix){var x=palList(a,paid,prix).find(function(y){return y.manque>0});return x&&x.p<1?'<span class="nextp">'+esc(x.av?"Avance":"Tranche "+fmtPct(x.p*100)+" %")+' : encore '+dh(x.manque)+'</span>':''}
 function palNext(a,paid,prix){var x=palList(a,paid,prix).find(function(y){return y.manque>0});return x&&x.p<1?'<span class="nextp">'+esc(x.av?"Pour l'avance "+fmtPct(x.p*100)+" %":"Pour la tranche "+fmtPct(x.p*100)+" %")+' : reste '+dh(x.manque)+'</span>':''}
 function renderDetail(){
   var a=state.adherents.find(function(x){return x.id===detailId});
